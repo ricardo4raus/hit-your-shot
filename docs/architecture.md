@@ -25,6 +25,10 @@ How the code is split, how the parts talk, and how several agents build it in pa
 
 Dependency rule: UI → Store → Engine and Services. The engine depends on nothing but `zod` and `balance.json`. Services never import the UI.
 
+Development builds add `src/dev/`, the test panel in Settings (`docs/dev-notes.md` "Test panel"). It is UI that drives the store through two
+development-only actions and reuses the simulator's bot from `tools/sim/core.ts`. Settings loads it with a `require` behind `__DEV__`, so store
+builds leave it, the bot and the simulator out of the bundle.
+
 ## The engine in one paragraph
 
 A **round** is 10 seconds of a **sport**. The character has `n` **limbs** (arms, or feet in football). Each limb fires on its own schedule from its own **fire rate** (upgrade level × ball). Every **shot** is resolved at the moment it fires by `resolveShot`: the aim angle plus a **spread** roll (accuracy level × ball) gives a direction; the ball flies a parabola, bounces off the floor, walls, backboard and rim, and either passes the **target sensor** (a hit) or comes to rest. The result is a list of **trajectory segments** (each a parabola with a start time) and a hit flag. The UI only plays segments back; the economy only counts hits. The **target moves** on a deterministic path, so aiming matters every round. Between rounds, money buys **upgrades**, **balls** and **characters** (more limbs). **Trophies** (earned at milestones) unlock sports; a maxed sport gives a **mastery bonus**. A small **offline** income accrues while away.
@@ -103,6 +107,13 @@ every 1/30 s → dueShots(round, t)                      limbs that should fire 
              → UI thread gets the segments (shared value) and draws
 t ≥ roundSec → settleRound(state, round) → new state + events; the cards and the play button come back
 ```
+
+`devPlayRoundNow(aimAt)` (development builds only) runs the same loop with round time stepped instead of read from the clock and no shots
+sent to the play field, then settles through the same `finishRound` as a live round: result, offers and save included.
+
+In development, fast refresh runs `src/store/game.ts` again after an edit and makes a new store. A `module.hot.dispose` handler stops the old
+store's round clock, save loop and app-state listener, and the old store no longer saves; without it, its save loop wrote stale state over the
+new store's progress.
 
 Fire rates can be extreme (hundreds of shots per second with many limbs and a light ball). Rules that keep it smooth:
 

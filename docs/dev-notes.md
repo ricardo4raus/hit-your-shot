@@ -119,6 +119,10 @@ above it returns to a new game. For thousands of rounds and the rule checks with
 (`tools/sim/`), which runs the same engine about 3,700 times faster than real time. The panel is `src/dev/`; its store actions are
 `devPlayRoundNow` and `devAddMoney` in `src/store/game.ts`.
 
+Fast refresh and the save: after an edit to `src/store/game.ts`, fast refresh makes a new store and the old one stops its timers and no
+longer saves (2026-12-08). Before that, the old store's save loop overwrote new progress with stale state every 5 seconds. If progress
+still looks lost after editing store code, reload the app (`r` in the dev server's terminal) before testing further.
+
 ## Screenshots without a phone
 
 `npm run screenshot` exports the web build (`expo export --platform web`), serves it from a local port, opens it in a headless Google

@@ -5,8 +5,9 @@ Where the project stands and what comes next. Updated 2026-12-08.
 ## Done
 
 - Design: game design (all items decided), design rules, analysis, decision log, shared-code plan.
-- Repository: CI (private data scan, markdown lint, typecheck, tests), ruleset on `main`, PR template, noreply identity.
-- Engine (pure TypeScript, 244 tests): third-person world (depth, height, lateral), yaw aim with a solved pitch, a cone spread, a sliding
+- Repository: CI (private data scan, markdown lint, typecheck, tests), ruleset on `main`, PR template, noreply identity. 294 tests in
+  total (`npm test`, 2026-12-08).
+- Engine (pure TypeScript, unit-tested): third-person world (depth, height, lateral), yaw aim with a solved pitch, a cone spread, a sliding
   hoop as a ring with a backboard, side walls, convergent limbs, procedural limbs, upgrades, balls, characters, trophies and mastery, live
   round scheduling with a per-tick cap, income estimate that tracks the target, offline earnings, versioned save, ads rules.
 - App shell: zustand store with the 30 Hz round clock, services with Expo Go fakes, UI kit from the design rules, full-screen Skia play
@@ -21,7 +22,8 @@ Where the project stands and what comes next. Updated 2026-12-08.
 - Screenshot tool (`npm run screenshot`): exports the web build, opens it in headless Chrome at phone size and writes PNGs of idle,
   aiming, the first shots, mid-round and the result. The lead now sees the game before the owner does. The web build runs the real app
   (CanvasKit for Skia, localStorage for the save).
-- Hit feedback (2026-11-19): net swish, rim ring and the money pill's pop. Money everywhere as the green coin plus digits.
+- Hit feedback (2026-11-19): net swish, rim ring and the money pill's pop. Money everywhere as an icon plus digits (the green coin until
+  2026-12-08, green banknotes since).
 - **Visual overhaul (2026-11-22, `docs/decisions.md`):** "polished arcade" art direction. The play field is split into layer files
   (`src/features/play/layers/`), one owner each. Full arena, stadium and course; hoop, goal and hole redrawn; character in a shaded
   basketball kit with squash and stretch; balls with tones, seams, trails and fire on streaks; flowing-dot aim guide; hit flash,
@@ -45,7 +47,10 @@ Where the project stands and what comes next. Updated 2026-12-08.
 ## Not yet done
 
 - **Phone test of the visual overhaul**: frame rate in Expo Go with the arena, the crowd and the hit effects; how the synthesized
-  sounds sound; whether the first sound lags while the players load.
+  sounds sound; whether the first sound lags while the players load; the banknote money icon and the round result layout on the iPhone
+  (both checked only on the Android emulator and the web).
+- Income card icon: still stacks of coins while money is now shown as banknotes; redraw as a stack of bills if the owner wants them to
+  match.
 - Balance: tuned with the simulator's greedy bot, not with people. The bot's quiet stretches (17 min without a purchase while it
   saves for a trainer) overstate a player's. Known from a probe on the new engine: in football the keeper blocks about a third of
   everything and accuracy barely matters (the goal is wide); in golf a flat shot rolls past the hole below accuracy 20. Football and
