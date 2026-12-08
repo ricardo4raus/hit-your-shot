@@ -144,3 +144,17 @@ After the first look at the overhaul on the phone the owner reported that "PLAY 
 | **The offline double also waits as an offer**: "Keep" on the welcome-back panel closes it, and the double stays on the left until its bar runs out or the sport is switched. | Gives the stack a second kind of offer; "Keep" no longer throws the double away at once. |
 | **Remove-ads** makes every offer free (no ad), as before. | Unchanged promise of the purchase. |
 | **The play button grows with its lettering** (minimum 176 pt) instead of a fixed width. | "PLAY AGAIN" was cut off on the phone, where font metrics differ from the web build. |
+
+## 2026-12-08, lead decisions from the review of the visual overhaul (owner may overrule)
+
+The owner asked for a review of PR 26 before merging it, with the findings fixed. The review and the new PC emulator (`npm run pc`)
+found these.
+
+| Decision | Reason and notes |
+| --- | --- |
+| **An offer being paid is never dropped.** While an ad plays, the card's timer cannot remove its offer; offers that ran out meanwhile go when the ad is over. A dropped offline double is saved at once. | A double whose bar ran out during the ad paid nothing after the player had watched it. |
+| **The stored boost is clamped to now + 2 hours on every save** (`clampBoost` in `src/engine/ads.ts`). | A boost bought with the clock set forward read as a frozen 2 hours for as long as the clock had been moved, and doubled every round meanwhile. |
+| **Offline earnings below $1 pay nothing** (`balance.offline.minPayout`). No welcome-back panel and no double offer then. | Early in the game a minute away earned about $0.30; the panel showed "+0" and offered to double it. Pacing unchanged (`docs/pacing-report.md`). |
+| **A scoring ball makes no bounce sound** when the net, the goal or the hole catches it. | Every swish also played the rim clank. |
+| **The play field is sized from the screen's measured layout**, not the window size. | On Android the window size leaves out the system bar the app draws under; a strip of sky showed below the court. |
+| Smaller fixes: a maxed upgrade button is inert (no haptic, disabled for screen readers) but keeps its color; the shop's ball swatches are lit from the top; the boost timer stops ticking when the boost ends; money pill pops still waiting are cancelled when a round is abandoned. | Review findings. |

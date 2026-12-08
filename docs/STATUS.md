@@ -1,6 +1,6 @@
 # Status
 
-Where the project stands and what comes next. Updated 2026-11-22.
+Where the project stands and what comes next. Updated 2026-12-08.
 
 ## Done
 
@@ -31,6 +31,8 @@ Where the project stands and what comes next. Updated 2026-11-22.
   gone, and the play button grows with "PLAY AGAIN". Save version 2.
 - **Sound (2026-11-22):** 10 synthesized effects (`npm run sfx` writes `assets/sfx/`), expo-audio service with player pools and rate
   limits, sounds timed to the balls on screen (`src/features/play/useShotSounds.ts`), crowd cheer on streaks.
+- **Testing on the PC (2026-12-08):** `npm run pc` runs the game in an iPhone-sized Android emulator with Expo Go, or in the browser
+  with `--web`. See `docs/dev-notes.md`. The visual overhaul was reviewed before merging; the fixes are in `docs/decisions.md`.
 - Phone tests: 2026-11-15 (aiming and shooting work; balls were invisible, fixed), 2026-11-16 morning (balls visible; the owner asked
   for the third-person view and the new round flow, both built the same day), 2026-11-16 afternoon (third-person works; basket too hard
   to hit, aim line wanted as the flight arc; both done).
