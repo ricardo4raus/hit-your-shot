@@ -6,7 +6,7 @@
  * 2026-11-22): a gradient lit from above, rounded top corners, the ink edge and a light line under it.
  */
 import { useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,7 +27,11 @@ const CARDS_FRACTION = 0.3;
 const OFFERS_TOP = 68;
 
 export default function Home() {
-  const { width, height } = useWindowDimensions();
+  // The screen's own size, measured: on Android the window size leaves out the system bar the app draws under (edge to edge), which
+  // left a strip of sky below the court. The window size only stands in until the first layout.
+  const win = useWindowDimensions();
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const { width, height } = size ?? win;
   const insets = useSafeAreaInsets();
   const ready = useGame((s) => s.ready);
   const playing = useGame((s) => s.phase === 'playing');
@@ -51,10 +55,15 @@ export default function Home() {
     transform: [{ translateY: reduced ? 0 : hidden.value * cardsHeight }],
   }));
 
-  if (!ready) return <View style={styles.root} />;
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    if (!size || size.width !== w || size.height !== h) setSize({ width: w, height: h });
+  };
+
+  if (!ready) return <View style={styles.root} onLayout={onLayout} />;
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} onLayout={onLayout}>
       <PlayField width={width} height={height} />
       <View style={[styles.top, { top: insets.top }]} pointerEvents="box-none">
         <TopBar />

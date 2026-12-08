@@ -194,7 +194,7 @@ function BallRow({ ball, sportId, estimate, money, owned, onFirstLimb, onEveryLi
   return (
     <View style={styles.row}>
       <View
-        style={[styles.ball, { backgroundColor: fill, backgroundImage: vgrad(shade(fill, 0.35), fill, shade(fill, -0.15)) }]}
+        style={[styles.ball, { backgroundColor: fill, backgroundImage: vgrad(shade(fill, 0.35), shade(fill, -0.15), fill) }]}
         importantForAccessibility="no"
         accessibilityElementsHidden
       >

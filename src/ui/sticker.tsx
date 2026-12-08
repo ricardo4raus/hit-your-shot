@@ -105,6 +105,8 @@ export function StickerButton({
     onPress?.();
   }, [haptic, onPress]);
 
+  // A button with nothing to do (a maxed upgrade) keeps its color but is inert: no press, no haptic, disabled for screen readers.
+  const inert = !!disabled || !onPress;
   const fill = disabled ? colors.muted : color;
   const t = tones(fill);
   const light = lightness(fill) > 0.8;
@@ -114,13 +116,13 @@ export function StickerButton({
 
   return (
     <Pressable
-      onPress={disabled ? undefined : handlePress}
-      onPressIn={disabled ? undefined : onPressIn}
-      onPressOut={disabled ? undefined : onPressOut}
-      disabled={disabled}
+      onPress={inert ? undefined : handlePress}
+      onPressIn={inert ? undefined : onPressIn}
+      onPressOut={inert ? undefined : onPressOut}
+      disabled={inert}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: inert }}
       style={outerStyle}
     >
       <View style={[styles.shell, { borderRadius: r, backgroundColor: t.lip, paddingBottom: lip, boxShadow: drop.button }]}>
