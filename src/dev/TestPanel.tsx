@@ -3,14 +3,14 @@
  * Instant round, the simulator's bot playing many rounds and buying, and money for jumping ahead. Developer text, so English labels
  * here instead of src/content/strings.ts.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { formatMoney } from '@/engine';
 import { useGame } from '@/store/game';
 import { AppText, OutlinedText, StickerButton, border, colors, radius, space } from '@/ui';
 
-import { autoPlay, instantRound } from './autoplay';
+import { autoPlay, instantRound, stopAutoPlay } from './autoplay';
 
 const ROUND_COUNTS = [10, 100, 1000] as const;
 const MONEY_STEPS = [
@@ -21,6 +21,9 @@ const MONEY_STEPS = [
 export function TestPanel() {
   const [running, setRunning] = useState(false);
   const [note, setNote] = useState('Rounds here skip the animation and use the simulator bot’s aim.');
+
+  // Closing Settings (or Start over, which closes it) stops a running auto-play at its next yield.
+  useEffect(() => stopAutoPlay, []);
 
   const playOne = useCallback(() => {
     const status = instantRound();

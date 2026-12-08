@@ -52,13 +52,31 @@ export interface AutoPlayResult {
   error?: string;
 }
 
+/** One auto-play at a time; `stopAutoPlay` asks the running one to stop at its next yield. */
+let running = false;
+let stopRequested = false;
+
+/** Asks a running auto-play to stop (the test panel calls it when Settings closes). No-op when none runs. */
+export function stopAutoPlay(): void {
+  if (running) stopRequested = true;
+}
+
+const roundsPlayed = () => {
+  const s = useGame.getState().state;
+  return s.sports[s.currentSport].roundsPlayed;
+};
+
 /**
  * Plays `rounds` instant rounds, the bot buying after each like the simulator. Yields to the UI every YIELD_EVERY_MS so `onProgress`
- * can draw. Stops early when a round is refused (an offline panel or an ad on screen, for example).
+ * can draw. Stops early, with `error` set, when a round is refused (an offline panel or an ad on screen), when `stopAutoPlay` is
+ * called, when the game was started over meanwhile, or when something throws. A second call while one runs is refused.
  */
 export async function autoPlay(rounds: number, onProgress?: (done: number) => void): Promise<AutoPlayResult> {
-  const n = Math.max(0, Math.min(MAX_AUTOPLAY_ROUNDS, Math.floor(rounds)));
   const started = Date.now();
+  if (running) return { rounds: 0, purchases: 0, ms: 0, error: 'already_running' };
+  running = true;
+  stopRequested = false;
+  const n = Math.max(0, Math.min(MAX_AUTOPLAY_ROUNDS, Math.floor(rounds)));
   let done = 0;
   let purchases = 0;
   let error: string | undefined;
@@ -66,7 +84,7 @@ export async function autoPlay(rounds: number, onProgress?: (done: number) => vo
   services.audio.setEnabled(false);
   setHapticsGetter(() => false);
   try {
-    for (; done < n; ) {
+    while (done < n) {
       const status = instantRound();
       if (!status.ok) {
         error = status.error;
@@ -76,13 +94,28 @@ export async function autoPlay(rounds: number, onProgress?: (done: number) => vo
       purchases += botBuys();
       if (Date.now() - yieldedAt >= YIELD_EVERY_MS) {
         onProgress?.(done);
+        const before = roundsPlayed();
         await new Promise((resolve) => setTimeout(resolve, 0));
         yieldedAt = Date.now();
+        if (stopRequested) {
+          error = 'stopped';
+          break;
+        }
+        // "Start over" while the UI had the thread: the bot must not play on into the new game.
+        if (roundsPlayed() < before) {
+          error = 'game_reset';
+          break;
+        }
       }
     }
+  } catch (err) {
+    console.warn('auto-play failed', err);
+    error = err instanceof Error ? err.message : 'failed';
   } finally {
     services.audio.setEnabled(useGame.getState().state.settings.sound);
     setHapticsGetter(() => useGame.getState().state.settings.haptics);
+    running = false;
+    stopRequested = false;
   }
   return { rounds: done, purchases, ms: Date.now() - started, error };
 }

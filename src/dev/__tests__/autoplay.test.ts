@@ -6,6 +6,7 @@ import * as E from '@/engine';
 
 const saved: { data: string | null } = { data: null };
 const audioEnabled: boolean[] = [];
+const hapticsGetters: (() => boolean)[] = [];
 
 jest.mock('@/services', () => ({
   services: {
@@ -30,11 +31,11 @@ jest.mock('@/ui/feedback', () => ({
   heavyHaptic: () => {},
   mediumHaptic: () => {},
   tickHaptic: () => {},
-  setHapticsGetter: () => {},
+  setHapticsGetter: (g: () => boolean) => hapticsGetters.push(g),
 }));
 
 // Imported after the mocks.
-import { autoPlay, instantRound } from '../autoplay';
+import { autoPlay, instantRound, stopAutoPlay } from '../autoplay';
 import { balance, useGame } from '@/store/game';
 
 const sport = () => useGame.getState().state.sports[useGame.getState().state.currentSport];
@@ -56,6 +57,7 @@ beforeAll(() => {
 beforeEach(() => {
   useGame.getState().actions.resetGame();
   audioEnabled.length = 0;
+  hapticsGetters.length = 0;
 });
 
 afterAll(() => {
@@ -78,6 +80,18 @@ describe('instant round', () => {
     instantRound();
     const loaded = E.deserialize(saved.data!, balance);
     expect(loaded?.sports[loaded.currentSport].roundsPlayed).toBe(1);
+  });
+
+  it('a throw during the round pays nothing and leaves the state as it was', () => {
+    const before = useGame.getState().state;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const status = useGame.getState().actions.devPlayRoundNow(() => {
+      throw new Error('aim broke');
+    });
+    warn.mockRestore();
+    expect(status).toEqual({ ok: false, error: 'failed' });
+    expect(useGame.getState().state).toBe(before);
+    expect(useGame.getState().phase).toBe('idle');
   });
 
   it('is refused while a live round plays', () => {
@@ -111,10 +125,39 @@ describe('auto-play', () => {
     expect(E.deserialize(saved.data!, balance)).toEqual(useGame.getState().state);
   });
 
-  it('mutes the sound while it runs and restores the setting after', async () => {
+  it('mutes sound and haptics while it runs and restores the settings after', async () => {
+    const { setSetting } = useGame.getState().actions;
+    setSetting('sound', false);
+    setSetting('haptics', true);
+    audioEnabled.length = 0;
     await autoPlay(2);
     expect(audioEnabled[0]).toBe(false);
-    expect(audioEnabled[audioEnabled.length - 1]).toBe(useGame.getState().state.settings.sound);
+    expect(hapticsGetters[0]!()).toBe(false);
+    setSetting('sound', true);
+    audioEnabled.length = 0;
+    await autoPlay(2);
+    expect(audioEnabled).toEqual([false, true]);
+    expect(hapticsGetters[hapticsGetters.length - 1]!()).toBe(true);
+  });
+
+  it('refuses a second run while one is going, and stops when asked', async () => {
+    // Real time passes during the first run's rounds, so it yields; the second call lands while it waits.
+    const first = autoPlay(1000);
+    const second = await autoPlay(5);
+    expect(second.error).toBe('already_running');
+    stopAutoPlay();
+    const res = await first;
+    expect(res.error).toBe('stopped');
+    expect(res.rounds).toBeLessThan(1000);
+  });
+
+  it('stops when the game is started over meanwhile', async () => {
+    const run = autoPlay(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    useGame.getState().actions.resetGame();
+    const res = await run;
+    expect(res.error).toBe('game_reset');
+    expect(sport().roundsPlayed).toBe(0);
   });
 
   it('stops early when a round is refused', async () => {
@@ -123,5 +166,7 @@ describe('auto-play', () => {
     useGame.setState({ busy: false });
     expect(res.rounds).toBe(0);
     expect(res.error).toBe('invalid');
+    // The sound comes back on the early exit too.
+    expect(audioEnabled[audioEnabled.length - 1]).toBe(true);
   });
 });

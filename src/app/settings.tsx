@@ -10,9 +10,12 @@ import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { strings } from '@/content/strings';
-import { TestPanel } from '@/dev/TestPanel';
 import { useGame } from '@/store/game';
 import { AppText, CloseGlyph, OutlinedText, RoundButton, StickerButton, border, colors, radius, space, touch, vgrad } from '@/ui';
+
+// Development builds only. A require behind __DEV__ (not an import) so store builds leave the panel, the bot and the simulator out of the
+// bundle: Metro folds __DEV__ to false there and drops the branch.
+const TestPanel: React.ComponentType | null = __DEV__ ? (require('@/dev/TestPanel') as typeof import('@/dev/TestPanel')).TestPanel : null;
 
 export default function Settings() {
   const router = useRouter();
@@ -100,7 +103,7 @@ export default function Settings() {
           <StickerButton title={strings.settings.reset} color={colors.bad} size="md" onPress={confirmReset} />
         </View>
 
-        {__DEV__ ? <TestPanel /> : null}
+        {TestPanel ? <TestPanel /> : null}
       </ScrollView>
     </View>
   );

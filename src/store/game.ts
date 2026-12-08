@@ -590,21 +590,29 @@ export const useGame = create<GameStore>((set, get) => {
         const { phase, busy, offline } = get();
         if (phase === 'playing' || busy || offline) return { ok: false, error: 'invalid' };
         clearShots();
+        const before = get().state;
         const { seeded, round: start } = newRound(Date.now());
-        set({ state: seeded });
         // The live round's loop (onTick), with round time stepped instead of read from the clock and no shots sent to the play field.
         let round = start;
-        for (let t = 0; t < round.seconds; t += TICK_MS / 1000) {
-          const due = E.dueShots(round, seeded, balance, t);
-          round = due.round;
-          if (due.limbs.length === 0) continue;
-          const yaw = aimAt(seeded, round, t);
-          for (const limb of due.limbs) {
-            const result = E.resolveShot(E.shotInputFor(seeded, balance, round, limb, yaw, t), roundRng, balance);
-            result.limb = limb;
-            round = E.recordShot(round, result);
+        try {
+          for (let t = 0; t < round.seconds; t += TICK_MS / 1000) {
+            const due = E.dueShots(round, seeded, balance, t);
+            round = due.round;
+            if (due.limbs.length === 0) continue;
+            const yaw = aimAt(seeded, round, t);
+            for (const limb of due.limbs) {
+              const result = E.resolveShot(E.shotInputFor(seeded, balance, round, limb, yaw, t), roundRng, balance);
+              result.limb = limb;
+              round = E.recordShot(round, result);
+            }
           }
+        } catch (err) {
+          // Like a failing live tick: no pay, and the state stays as it was before the round.
+          console.warn('instant round failed', err);
+          set({ state: before });
+          return { ok: false, error: 'failed' };
         }
+        set({ state: seeded });
         finishRound(round);
         return get().phase === 'result' ? { ok: true } : { ok: false, error: 'invalid' };
       },
