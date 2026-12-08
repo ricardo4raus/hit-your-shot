@@ -630,6 +630,19 @@ export const useGame = create<GameStore>((set, get) => {
   };
 });
 
+// Development only: fast refresh runs this file again after an edit, and that makes a new store. The old store's timers would keep running and
+// its save loop would write its stale state over the new store's progress every few seconds, so they stop when the old module goes.
+if (__DEV__) {
+  (module as unknown as { hot?: { dispose(callback: () => void): void } }).hot?.dispose(() => {
+    if (fastLoop) clearInterval(fastLoop);
+    if (slowLoop) clearInterval(slowLoop);
+    appStateSub?.remove();
+    fastLoop = null;
+    slowLoop = null;
+    appStateSub = null;
+  });
+}
+
 /** Selector helpers for components. */
 export const selectSport = (s: GameStore) => s.state.sports[s.state.currentSport];
 /** Banked money plus what the live round has earned so far, so the pill moves during a round. */
