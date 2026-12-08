@@ -176,6 +176,8 @@ function createScheduler() {
       for (let i = 1; i < segs.length && bounces < MAX_BOUNCES; i++) {
         const prev = segs[i - 1]!;
         const s = segs[i]!;
+        // A hit ends with the ball held by the net, the goal or the hole: that change of speed is the hit sound, not a bounce.
+        if (shot.hit && s.t0 >= shot.eventSec) break;
         // Change of velocity across the contact: the end of the previous parabola against the start of this one.
         const dt = s.t0 - prev.t0;
         const impact = Math.hypot(s.vx - prev.vx, s.vy - (prev.vy + prev.gy * dt), s.vz - prev.vz);
