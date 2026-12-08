@@ -1,7 +1,7 @@
 /**
  * Settings, a modal route on paper: sound, haptics, restore purchases, a privacy note, start over, close. Plain and complete language;
  * the humor stops at this door (design rules section 10). Plain text labels, no icons. Styled as the arena's navy tray: a Lilita title,
- * the rows in inset wells, 3D buttons, a round 3D close button.
+ * the rows in inset wells, 3D buttons, a round 3D close button. Development builds add the test panel at the bottom (src/dev/TestPanel.tsx).
  */
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -12,6 +12,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { strings } from '@/content/strings';
 import { useGame } from '@/store/game';
 import { AppText, CloseGlyph, OutlinedText, RoundButton, StickerButton, border, colors, radius, space, touch, vgrad } from '@/ui';
+
+// Development builds only. A require behind __DEV__ (not an import) so store builds leave the panel, the bot and the simulator out of the
+// bundle: Metro folds __DEV__ to false there and drops the branch.
+const TestPanel: React.ComponentType | null = __DEV__ ? (require('@/dev/TestPanel') as typeof import('@/dev/TestPanel')).TestPanel : null;
 
 export default function Settings() {
   const router = useRouter();
@@ -98,6 +102,8 @@ export default function Settings() {
         <View style={styles.block}>
           <StickerButton title={strings.settings.reset} color={colors.bad} size="md" onPress={confirmReset} />
         </View>
+
+        {TestPanel ? <TestPanel /> : null}
       </ScrollView>
     </View>
   );

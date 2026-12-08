@@ -89,6 +89,14 @@ export interface GameActions {
   restorePurchases(): Promise<{ ok: boolean; restored: number }>;
   setSetting(key: keyof GameState['settings'], value: boolean): void;
   resetGame(): void;
+  /**
+   * Development builds only (`__DEV__`, the test panel in settings; docs/dev-notes.md "Test panel"). Plays a whole round at once: the
+   * same shots, money, result, offers and save as a live round, but resolved in one go without the clock or the animation. `aimAt`
+   * gives the yaw for the shots fired at round time t. Refused in release builds and whenever startRound would refuse.
+   */
+  devPlayRoundNow(aimAt: (state: GameState, round: RoundState, t: number) => number): ActionStatus;
+  /** Development builds only: adds money to the current sport. */
+  devAddMoney(amount: number): ActionStatus;
 }
 
 export interface GameStore {
@@ -255,6 +263,20 @@ export const useGame = create<GameStore>((set, get) => {
     if (!fastLoop) fastLoop = setInterval(onTick, TICK_MS);
   }
 
+  /** A new round in the current sport, seeded from the state (the returned state has the roll taken). Sets the round rng. */
+  function newRound(now: number): { seeded: GameState; round: RoundState } {
+    const [seed, seeded] = E.rollFromState(get().state);
+    roundRng = E.createRng(Math.floor(seed * 4294967296));
+    let round = E.createRound(seeded, balance, now, roundRng);
+    // A moving target keeps its phase continuous with the idle motion the play field shows, so nothing jumps when the round starts:
+    // the idle motion is sin(2π · wallSeconds / period), so the round's phase is that same angle at startedAt.
+    const motion = balance.sports[round.sport].target.motion;
+    if (motion.periodSec > 0) round = { ...round, targetPhase: ((TWO_PI * (now / 1000)) / motion.periodSec) % TWO_PI };
+    // The boost pays the whole round when it runs at the start, even if it runs out during the round.
+    const doubled = E.boostActive(seeded, balance, now);
+    return { seeded, round: { ...round, doubled } };
+  }
+
   /** Ends a live round without pay: the player left, or the tick failed. */
   function abandonRound(): void {
     clearShots();
@@ -366,20 +388,11 @@ export const useGame = create<GameStore>((set, get) => {
       },
 
       startRound() {
-        const { phase, state, busy, offline } = get();
+        const { phase, busy, offline } = get();
         if (phase === 'playing' || busy || offline) return { ok: false, error: 'invalid' };
-        const now = Date.now();
         clearShots();
-        const [seed, seeded] = E.rollFromState(state);
-        roundRng = E.createRng(Math.floor(seed * 4294967296));
-        let round = E.createRound(seeded, balance, now, roundRng);
-        // A moving target keeps its phase continuous with the idle motion the play field shows, so nothing jumps when the round starts:
-        // the idle motion is sin(2π · wallSeconds / period), so the round's phase is that same angle at startedAt.
-        const motion = balance.sports[round.sport].target.motion;
-        if (motion.periodSec > 0) round = { ...round, targetPhase: ((TWO_PI * (now / 1000)) / motion.periodSec) % TWO_PI };
-        // The boost pays the whole round when it runs at the start, even if it runs out during the round.
-        const doubled = E.boostActive(seeded, balance, now);
-        set({ state: seeded, phase: 'playing', round: { ...round, doubled }, secondsLeft: round.seconds, roundMoney: 0, result: null });
+        const { seeded, round } = newRound(Date.now());
+        set({ state: seeded, phase: 'playing', round, secondsLeft: round.seconds, roundMoney: 0, result: null });
         startFastLoop();
         return { ok: true };
       },
@@ -570,6 +583,48 @@ export const useGame = create<GameStore>((set, get) => {
         limbsAtLastRound = 1;
         set({ state, phase: 'idle', round: null, result: null, offline: null, offers: [], secondsLeft: 0, roundMoney: 0 });
         services.save.save(E.serialize(state, now));
+      },
+
+      devPlayRoundNow(aimAt) {
+        if (!__DEV__) return { ok: false, error: 'invalid' };
+        const { phase, busy, offline } = get();
+        if (phase === 'playing' || busy || offline) return { ok: false, error: 'invalid' };
+        clearShots();
+        const before = get().state;
+        const { seeded, round: start } = newRound(Date.now());
+        // The live round's loop (onTick), with round time stepped instead of read from the clock and no shots sent to the play field.
+        let round = start;
+        try {
+          for (let t = 0; t < round.seconds; t += TICK_MS / 1000) {
+            const due = E.dueShots(round, seeded, balance, t);
+            round = due.round;
+            if (due.limbs.length === 0) continue;
+            const yaw = aimAt(seeded, round, t);
+            for (const limb of due.limbs) {
+              const result = E.resolveShot(E.shotInputFor(seeded, balance, round, limb, yaw, t), roundRng, balance);
+              result.limb = limb;
+              round = E.recordShot(round, result);
+            }
+          }
+        } catch (err) {
+          // Like a failing live tick: no pay, and the state stays as it was before the round.
+          console.warn('instant round failed', err);
+          set({ state: before });
+          return { ok: false, error: 'failed' };
+        }
+        set({ state: seeded });
+        finishRound(round);
+        return get().phase === 'result' ? { ok: true } : { ok: false, error: 'invalid' };
+      },
+
+      devAddMoney(amount) {
+        if (!__DEV__ || !(amount > 0) || !Number.isFinite(amount)) return { ok: false, error: 'invalid' };
+        if (get().phase === 'playing') return BETWEEN_ROUNDS_ONLY;
+        const s = get().state;
+        const id = s.currentSport;
+        set({ state: { ...s, sports: { ...s.sports, [id]: { ...s.sports[id], money: s.sports[id].money + amount } } } });
+        saveNow(Date.now());
+        return { ok: true };
       },
     },
   };

@@ -158,3 +158,13 @@ found these.
 | **A scoring ball makes no bounce sound** when the net, the goal or the hole catches it. | Every swish also played the rim clank. |
 | **The play field is sized from the screen's measured layout**, not the window size. | On Android the window size leaves out the system bar the app draws under; a strip of sky showed below the court. |
 | Smaller fixes: a maxed upgrade button is inert (no haptic, disabled for screen readers) but keeps its color; the shop's ball swatches are lit from the top; the boost timer stops ticking when the boost ends; money pill pops still waiting are cancelled when a round is abandoned. | Review findings. |
+
+## 2026-12-08, test tools (owner asked, lead built)
+
+The owner asked for a testing mode that scores each throw without the animation and plays the game much faster than real time.
+
+| Decision | Reason and notes |
+| --- | --- |
+| **The simulator checks every round and every spend** (`tools/sim/checks.ts`): sane round numbers, money that adds up, a save that loads back unchanged. Broken rules fail `npm run simulate` and the pacing test in CI. | The simulator already played the real engine about 3,700 times faster than real time; now each of its rounds is also a rule test. Other bot types and long runs were left out: the bugs found so far were in the store, the sound and the drawing, which the simulator does not run. |
+| **A test panel in Settings, development builds only** (`src/dev/`, `docs/dev-notes.md` "Test panel"): instant round, the bot playing and buying 10, 100 or 1000 rounds, and added money. Two store actions, `devPlayRoundNow` and `devAddMoney`, refused outside `__DEV__`. | Rounds go through the real store (result, offers, save, purchases), so the panel tests the code the simulator skips, and reaches a late-game state in seconds. |
+| **No speed-up of live rounds with the animation.** | Every layer of the play field, the sounds and the money pops read the wall clock; scaling time would touch all of them. The instant round covers the need without that risk. |

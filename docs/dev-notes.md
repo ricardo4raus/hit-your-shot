@@ -103,6 +103,22 @@ AI agents use the same tool: start the emulator, drive it with `adb shell input 
 the 1179 x 2556 screen, three per point) and look with `--shot`. When `adb` reports `emulator-5562 offline` or "more than one device",
 another program listens on an emulator port (on the lead's PC an audio driver daemon); pass `-s emulator-5554`.
 
+## Test panel
+
+Development builds (Expo Go, the emulator, `npm run pc -- --web`) show a **Test panel** at the bottom of Settings. Store builds never
+do: it renders only when `__DEV__` is true, and the store refuses its actions otherwise.
+
+| Button | What it does |
+| --- | --- |
+| Instant round | Plays one whole round at once and shows its result: the same shots, money, commentary, offers and save as a live round, resolved in one go without the clock or the animation. The aim is the simulator bot's (it leads the moving target, ±4° error). |
+| Bot plays and buys: 10, 100, 1000 | That many instant rounds; after each, the simulator's bot buys what it would buy, through the same store actions as the buttons. Sound and haptics are off meanwhile. Shows the time taken, the money and the arms. About 100 rounds in 5 s on the emulator. |
+| Add money: +1K, +1M | Adds money to the current sport, to try late-game purchases and screens. |
+
+Use it to reach a later state of the game in seconds (three arms, high levels, big numbers) and then look at it live; **Start over**
+above it returns to a new game. For thousands of rounds and the rule checks without any screen, use `npm run simulate`
+(`tools/sim/`), which runs the same engine about 3,700 times faster than real time. The panel is `src/dev/`; its store actions are
+`devPlayRoundNow` and `devAddMoney` in `src/store/game.ts`.
+
 ## Screenshots without a phone
 
 `npm run screenshot` exports the web build (`expo export --platform web`), serves it from a local port, opens it in a headless Google
