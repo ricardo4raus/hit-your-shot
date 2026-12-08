@@ -6,7 +6,8 @@
  * - offlineSeconds(state, balance, now) = clamp((now − max(lastSeenAt, clockHighWater)) / 1000, 0, capMinutes × 60). Non-finite or
  *   negative → 0. Below balance.offline.minSecondsAway → 0 (short gaps pay nothing and show nothing).
  * - computeOfflineEarnings(state, balance, now): money = currentSport.lastRoundMoney × fractionOfLastRoundPerMinute × (seconds / 60).
- *   Returns { seconds, money }. money 0 when lastRoundMoney is 0.
+ *   Returns { seconds, money }. money 0 when lastRoundMoney is 0 or the amount is below balance.offline.minPayout (it would show
+ *   as "+0").
  * - applyOfflineEarnings(state, balance, now): adds money to the current sport, sets offline.pendingDouble = money (the "double" ad can add
  *   the same again) and offline.lastSeconds = seconds, then touchClock. Event offlineEarned when money > 0. With money 0 it still touches
  *   the clock and returns ok with no events.
@@ -40,7 +41,8 @@ export function offlineSeconds(state: GameState, balance: Balance, now: number):
 export function computeOfflineEarnings(state: GameState, balance: Balance, now: number): { seconds: number; money: number } {
   const seconds = offlineSeconds(state, balance, now);
   const perMinute = currentSport(state).lastRoundMoney * balance.offline.fractionOfLastRoundPerMinute;
-  const money = seconds > 0 && perMinute > 0 ? perMinute * (seconds / SECONDS_PER_MINUTE) : 0;
+  const raw = seconds > 0 && perMinute > 0 ? perMinute * (seconds / SECONDS_PER_MINUTE) : 0;
+  const money = raw >= balance.offline.minPayout ? raw : 0;
   return { seconds, money };
 }
 
