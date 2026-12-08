@@ -168,3 +168,15 @@ The owner asked for a testing mode that scores each throw without the animation 
 | **The simulator checks every round and every spend** (`tools/sim/checks.ts`): sane round numbers, money that adds up, a save that loads back unchanged. Broken rules fail `npm run simulate` and the pacing test in CI. | The simulator already played the real engine about 3,700 times faster than real time; now each of its rounds is also a rule test. Other bot types and long runs were left out: the bugs found so far were in the store, the sound and the drawing, which the simulator does not run. |
 | **A test panel in Settings, development builds only** (`src/dev/`, `docs/dev-notes.md` "Test panel"): instant round, the bot playing and buying 10, 100 or 1000 rounds, and added money. Two store actions, `devPlayRoundNow` and `devAddMoney`, refused outside `__DEV__`. | Rounds go through the real store (result, offers, save, purchases), so the panel tests the code the simulator skips, and reaches a late-game state in seconds. |
 | **No speed-up of live rounds with the animation.** | Every layer of the play field, the sounds and the money pops read the wall clock; scaling time would touch all of them. The instant round covers the need without that risk. |
+
+## 2026-12-08, money icon and the round result on Android (owner asked)
+
+The owner sent a picture of two green banknotes as the money icon, and a screenshot of the round result on the emulator: the money pill
+too tall and the commentator's caption half hidden behind the play button.
+
+| Decision | Reason and notes |
+| --- | --- |
+| **Money is shown with two green banknotes** (`MoneyGlyph` in `src/ui/money.tsx`), one over the other and both tilted, in the game's style: `good` bills lit from the top, a lighter inner panel, a round seal with "$", ink outlines. Below 26 pt the seal's sign and the corner dots are left out. It replaces the coin everywhere money appears. | Owner decision. The Income card's icon (stacks of coins) is unchanged for now. |
+| **The face of a pill never grows** (`Pill` in `src/ui/sticker.tsx`). | On Android a growing face inside the absolutely placed result group stretched the pill to the group's full height; the caption was then laid out below the group, behind the play button. |
+| **The round result's group starts at 42% of the screen width (was 44%), and amounts longer than six characters ("999.99K") use the next money size down.** | The widest amounts did not fit in the space right of the character on a 393-point-wide phone. |
+| **Development only: the store's timers stop when fast refresh replaces `src/store/game.ts`.** | The old store's save loop kept running after an edit and wrote its stale state over the new progress every 5 seconds; on the emulator a long test-panel run was lost on the next start. |

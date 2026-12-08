@@ -3,7 +3,7 @@
  * stroke that works on every platform), the same width on every side (owner 2026-11-22: a drop under the letters read as a doubled
  * bottom border), so it reads as game lettering over any fill. Display is for short,
  * important text only: button labels, card titles, level chips, tags. Body text is Nunito. Money is never display lettering
- * (owner 2026-11-19); it is the coin and Nunito digits (ui/money.tsx). Numbers that change every frame use `tabular`.
+ * (owner 2026-11-19); it is the money icon and Nunito digits (ui/money.tsx). Numbers that change every frame use `tabular`.
  */
 import { StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 

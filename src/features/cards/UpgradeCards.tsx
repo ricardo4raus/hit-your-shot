@@ -1,7 +1,7 @@
 /**
  * The three upgrade cards on the arena's navy tray (design rules section 6, art direction "polished arcade" 2026-11-22): equal width,
  * one 3D card each (a gradient face lit from above, a gloss band, a darker lip), the name in Lilita with an ink outline, a shaded icon,
- * a "Lv 3" chip beside a segmented bar for the current tier, and one 3D button with the price (the coin and Nunito digits, never display
+ * a "Lv 3" chip beside a segmented bar for the current tier, and one 3D button with the price (the money icon and Nunito digits, never display
  * lettering). Affordable prices are green buttons; unaffordable ones are grey with full-contrast digits. Shown between rounds only (the
  * screen slides the tray away while a round plays, owner decision 2026-11-16); the buttons stay disabled during a round as a second
  * guard. A purchase pops the icon (1.1 and back, 240 ms); Reduce Motion skips the pop. The "Shop" button sits as a tab on the tray's

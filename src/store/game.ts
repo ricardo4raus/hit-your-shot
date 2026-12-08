@@ -127,6 +127,8 @@ let lastSaveAt = 0;
 let lastHitHapticAt = 0;
 let limbsAtLastRound = 0;
 let nextOfferId = 1;
+/** Development only: this store was replaced by fast refresh and must not save any more (see the dispose at the end of the file). */
+let disposed = false;
 const usedLines = new Set<string>();
 let lastLine: string | null = null;
 
@@ -192,6 +194,8 @@ export const useGame = create<GameStore>((set, get) => {
   }
 
   function saveNow(now: number): void {
+    // An ad or purchase that ends after fast refresh replaced this store would otherwise write its stale state over the new one's.
+    if (disposed) return;
     // touchClock records the time; clampBoost makes a boost bought under a clock set forward run down from the cap.
     const state = E.clampBoost(E.touchClock(get().state, now), balance, now);
     set({ state });
@@ -629,6 +633,20 @@ export const useGame = create<GameStore>((set, get) => {
     },
   };
 });
+
+// Development only: fast refresh runs this file again after an edit, and that makes a new store. The old store's timers would keep running and
+// its save loop would write its stale state over the new store's progress every few seconds, so they stop when the old module goes.
+if (__DEV__) {
+  (module as unknown as { hot?: { dispose(callback: () => void): void } }).hot?.dispose(() => {
+    disposed = true;
+    if (fastLoop) clearInterval(fastLoop);
+    if (slowLoop) clearInterval(slowLoop);
+    appStateSub?.remove();
+    fastLoop = null;
+    slowLoop = null;
+    appStateSub = null;
+  });
+}
 
 /** Selector helpers for components. */
 export const selectSport = (s: GameStore) => s.state.sports[s.state.currentSport];

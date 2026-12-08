@@ -33,6 +33,9 @@ Where the project stands and what comes next. Updated 2026-12-08.
   limits, sounds timed to the balls on screen (`src/features/play/useShotSounds.ts`), crowd cheer on streaks.
 - **Test tools (2026-12-08):** the simulator checks every round and spend for broken rules; development builds have a test panel in
   Settings (instant round, the bot playing 10 to 1000 rounds, added money). See `docs/dev-notes.md` "Test panel".
+- **Money icon and round result (2026-12-08):** money is shown with two green banknotes instead of the coin (owner). The round
+  result no longer stretches on Android, where its pill grew to the full group height and pushed the commentator's caption behind the
+  play button.
 - **Testing on the PC (2026-12-08):** `npm run pc` runs the game in an iPhone-sized Android emulator with Expo Go, or in the browser
   with `--web`. See `docs/dev-notes.md`. The visual overhaul was reviewed before merging; the fixes are in `docs/decisions.md`.
 - Phone tests: 2026-11-15 (aiming and shooting work; balls were invisible, fixed), 2026-11-16 morning (balls visible; the owner asked
@@ -41,8 +44,6 @@ Where the project stands and what comes next. Updated 2026-12-08.
 
 ## Not yet done
 
-- **Round result on Android (found with the test panel, 2026-12-08):** in the emulator the money pill of the round result is much
-  taller than on the web and pushes the commentary card behind the play button and over the Shop button. Not yet checked on the iPhone.
 - **Phone test of the visual overhaul**: frame rate in Expo Go with the arena, the crowd and the hit effects; how the synthesized
   sounds sound; whether the first sound lags while the players load.
 - Balance: tuned with the simulator's greedy bot, not with people. The bot's quiet stretches (17 min without a purchase while it
