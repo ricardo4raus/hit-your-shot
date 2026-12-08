@@ -194,7 +194,10 @@ async function main(): Promise<void> {
     saveScreen(serial, shot);
     return;
   }
-  await startEmulator(option('avd') || DEFAULT_AVD);
+  const serial = await startEmulator(option('avd') || DEFAULT_AVD);
+  // Expo Go may still hold an old bundle (from a snapshot boot or an earlier branch). Opening the same URL only brings it to the front,
+  // so close it first: the dev server then opens it cold, with the current code.
+  adb(['-s', serial, 'shell', 'am', 'force-stop', 'host.exp.exponent']);
   expo(['--android']);
 }
 
