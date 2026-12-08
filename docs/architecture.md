@@ -133,6 +133,8 @@ Fire rates can be extreme (hundreds of shots per second with many limbs and a li
 
 `tools/simulate.ts` plays rounds through the real engine with a bot that aims at the predicted target position with a configurable error, spends money greedily by estimated gain per cost, and reports time to: first upgrade, first ball swap, second limb, third limb, mastery, Trophies for the second sport. The pacing targets in `docs/analysis.md` become asserts in `src/engine/__tests__/pacing.test.ts` with a reduced seed count.
 
+After every round and every spend the bot's state goes through `tools/sim/checks.ts`: the round's numbers are sane, the money adds up, and the state survives a save and a load unchanged (`deserialize` validates every field and reference). Broken rules appear in the report's Checks section, make `npm run simulate` exit with an error, and fail the pacing test in CI.
+
 ## Agent workflow
 
 1. Lead writes or updates the spec and the contracts, commits on a branch.

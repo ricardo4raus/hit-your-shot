@@ -27,4 +27,8 @@ describe('pacing targets (docs/analysis.md)', () => {
       expect(c.milestones.firstUpgrade).not.toBeNull();
     }
   });
+
+  it('no round or spend breaks a rule (tools/sim/checks.ts)', () => {
+    expect(campaigns.flatMap((c) => c.violations.map((v) => `seed ${c.seed} round ${v.round + 1} ${v.stage}: ${v.problem}`))).toEqual([]);
+  });
 });

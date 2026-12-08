@@ -74,7 +74,23 @@ for (const i of [0, 1, 2, 4, 9, 19, 39, 59, 99, 149, 199, 299, 399]) {
   );
 }
 
+lines.push('');
+lines.push('## Checks');
+lines.push('');
+const broken = campaigns.flatMap((c) => c.violations.map((v) => ({ seed: c.seed, ...v })));
+if (broken.length === 0) {
+  lines.push('No broken rules: every round and every spend of every seed passed the checks in `tools/sim/checks.ts`.');
+} else {
+  lines.push(row(['Seed', 'Round', 'Stage', 'Problem']));
+  lines.push(row(['---', '---', '---', '---']));
+  for (const v of broken) lines.push(row([v.seed, v.round + 1, v.stage, v.problem]));
+}
+
 const out = resolve(__dirname, '..', 'docs', 'pacing-report.md');
 writeFileSync(out, lines.join('\n') + '\n');
 console.log(lines.join('\n'));
 console.log(`\nwritten: ${out}`);
+if (broken.length > 0) {
+  console.error(`\n${broken.length} broken rule(s), see the Checks section.`);
+  process.exitCode = 1;
+}

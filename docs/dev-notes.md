@@ -37,7 +37,7 @@ Delete branches after merging.
 
 - Fill in the template: what, why, checks.
 - A PR that changes UI includes a screenshot (phone, portrait) and confirms the checklist at the end of `docs/design-rules.md`.
-- A PR that changes a game number includes the simulator result (once the simulator exists).
+- A PR that changes a game number includes the simulator result.
 - Merge with a merge commit (keeps the small steps), not squash.
 
 ## Commands
@@ -47,7 +47,7 @@ npm install                    # after cloning or when package.json changed
 npx expo start                 # dev server; scan the QR code with the iPhone camera (Expo Go); add --tunnel if the Wi-Fi blocks it
 npm test                       # all Jest tests
 npm run typecheck              # TypeScript
-npm run simulate               # pacing report on the real engine (once tools/simulate.ts exists)
+npm run simulate               # pacing report and rule checks on the real engine
 npx expo install <package>     # ALWAYS this instead of npm install for app packages
 bash tools/check-private-data.sh                              # the same scan CI runs
 npx --yes markdownlint-cli2@0.17.2 "**/*.md" "#node_modules"   # the same lint CI runs
@@ -67,7 +67,7 @@ hit-your-shot/
   CLAUDE.md        rules and context for AI assistants (short; points at docs)
   docs/            game design, analysis, decisions, design rules, dev notes
   balance/         every game number, one JSON file (when code starts)
-  tools/           scripts: private data scan, later the pacing simulator
+  tools/           scripts: private data scan, pacing simulator (tools/sim/), PC testing, screenshots, sounds
   src/             the Expo project (when code starts)
   .github/         CI workflow and PR template
 ```
