@@ -140,6 +140,7 @@ async function startEmulator(name: string): Promise<string> {
   if (running) {
     const avd = adb(['-s', running, 'emu', 'avd', 'name']).split(/\r?\n/)[0]?.trim();
     console.log(`Using the running emulator ${avd || running}.`);
+    if (avd && avd !== name) console.log(`To use ${name} instead, close ${avd} first.`);
     return running;
   }
   ensureAvd(name);
