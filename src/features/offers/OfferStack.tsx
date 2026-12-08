@@ -67,7 +67,11 @@ function BoostTimer() {
   useEffect(() => {
     setNow(Date.now());
     if (!(until > Date.now())) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= until) clearInterval(timer);
+    }, 1000);
     return () => clearInterval(timer);
   }, [until]);
   if (left <= 0) return null;

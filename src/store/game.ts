@@ -21,7 +21,7 @@ import { pickLine, situationFor } from '@/content/commentary';
 import * as E from '@/engine';
 import type { Balance, BallId, GameState, Rng, RoundState, SportId, UpgradeId } from '@/engine';
 import { services } from '@/services';
-import { heavyHaptic, mediumHaptic, setHapticsGetter, tickHaptic } from '@/ui/feedback';
+import { cancelMoneyPulses, heavyHaptic, mediumHaptic, setHapticsGetter, tickHaptic } from '@/ui/feedback';
 
 import { emitGameEvents } from './events';
 import { clearShots, flushShots, pushShot } from './shotBus';
@@ -162,6 +162,11 @@ export const useGame = create<GameStore>((set, get) => {
     set({ offers: get().offers.filter((o) => o.kind !== kind) });
   }
 
+  /** After an ad: offers whose time ran out while it played (their card's timer was refused then) go now. */
+  function dropExpiredOffers(now: number): void {
+    for (const o of get().offers) if (o.until <= now) get().actions.dropOffer(o.id);
+  }
+
   /** Between rounds, once nothing covers the screen: the boost offer while one more step fits, the offline double while it is pending. */
   function popIdleOffers(now: number): void {
     if (get().offline) return;
@@ -179,7 +184,8 @@ export const useGame = create<GameStore>((set, get) => {
   }
 
   function saveNow(now: number): void {
-    const state = E.touchClock(get().state, now);
+    // touchClock records the time; clampBoost makes a boost bought under a clock set forward run down from the cap.
+    const state = E.clampBoost(E.touchClock(get().state, now), balance, now);
     set({ state });
     services.save.save(E.serialize(state, now));
     lastSaveAt = now;
@@ -252,6 +258,7 @@ export const useGame = create<GameStore>((set, get) => {
   /** Ends a live round without pay: the player left, or the tick failed. */
   function abandonRound(): void {
     clearShots();
+    cancelMoneyPulses();
     stopFastLoop();
     set({ phase: 'idle', round: null, secondsLeft: 0, roundMoney: 0 });
   }
@@ -474,16 +481,20 @@ export const useGame = create<GameStore>((set, get) => {
           return status;
         } finally {
           set({ busy: false });
+          dropExpiredOffers(Date.now());
         }
       },
 
       dropOffer(id) {
         const offer = get().offers.find((o) => o.id === id);
-        if (!offer) return;
+        // While an ad plays (busy) the offer it pays must stay: dropping the double then would make the watched ad pay nothing.
+        // dropExpiredOffers runs when the ad is over.
+        if (!offer || get().busy) return;
         set({ offers: get().offers.filter((o) => o.id !== id) });
         if (offer.kind === 'offlineDouble') {
           const s = get().state;
           set({ state: { ...s, offline: { ...s.offline, pendingDouble: 0 } } });
+          saveNow(Date.now());
         }
       },
 
@@ -507,6 +518,7 @@ export const useGame = create<GameStore>((set, get) => {
           return status;
         } finally {
           set({ busy: false });
+          dropExpiredOffers(Date.now());
         }
       },
 
