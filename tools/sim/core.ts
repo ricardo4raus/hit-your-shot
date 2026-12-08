@@ -7,6 +7,8 @@
  * yaw error of `skillDeg`; the engine solves the pitch, as it does for the player. Spend: after every round it buys the affordable option with the best estimated gain in
  * income per round per money spent (through incomePerRoundEstimate), repeats while something affordable improves, and switches all limbs
  * to a newly bought ball when that estimates higher.
+ * Checks: after every round and every spend the state goes through tools/sim/checks.ts (sane round numbers, money that adds up, a save
+ * that loads back unchanged); broken rules land in CampaignResult.violations.
  *
  * No file system access here, so Jest can import it.
  */
@@ -36,6 +38,7 @@ import {
   type SportId,
   type UpgradeId,
 } from '../../src/engine';
+import { checkRound, checkSpend, MAX_VIOLATIONS, type Violation } from './checks';
 
 export interface BotOptions {
   /** Aim error in degrees (bell-shaped, ±skillDeg at the extremes). 0 = perfect prediction. */
@@ -84,6 +87,8 @@ export interface CampaignResult {
   /** Longest stretch (seconds) in the first hour without a visible step: a purchase of any kind. */
   longestQuietSec: number;
   finalState: GameState;
+  /** Broken rules found by tools/sim/checks.ts after each round and spend (first MAX_VIOLATIONS only). Empty when all is well. */
+  violations: Violation[];
 }
 
 type Purchase = { kind: 'upgrade'; id: UpgradeId } | { kind: 'ball'; id: string } | { kind: 'character' };
@@ -169,7 +174,12 @@ export function botAim(state: GameState, balance: Balance, phase: number, t: num
 }
 
 /** Plays one round with the bot and returns the settled state plus the round's numbers. */
-export function playRound(state: GameState, balance: Balance, rng: Rng, skillDeg: number): { state: GameState; money: number; shots: number; hits: number } {
+export function playRound(
+  state: GameState,
+  balance: Balance,
+  rng: Rng,
+  skillDeg: number,
+): { state: GameState; money: number; shots: number; hits: number; problems: string[] } {
   const tickSec = 1 / 30;
   let round = createRound(state, balance, 0, rng);
   for (let t = 0; t < round.seconds; t += tickSec) {
@@ -185,7 +195,8 @@ export function playRound(state: GameState, balance: Balance, rng: Rng, skillDeg
     }
   }
   const settled = settleRound(state, balance, round);
-  return { state: settled.ok ? settled.state : state, money: round.money, shots: round.shots, hits: round.hits };
+  const problems = checkRound(state, settled.ok ? settled.state : null, round, round.sport, balance);
+  return { state: settled.ok ? settled.state : state, money: round.money, shots: round.shots, hits: round.hits, problems };
 }
 
 export function simulateCampaign(balance: Balance, seed: number, options: Partial<BotOptions> = {}, sportId: SportId = 'basketball'): CampaignResult {
@@ -199,12 +210,18 @@ export function simulateCampaign(balance: Balance, seed: number, options: Partia
   let lastStepAt = 0;
   let longestQuiet = 0;
   const startBall = state.sports[sportId].limbBalls[0];
+  const violations: Violation[] = [];
+  const note = (round: number, stage: Violation['stage'], problems: string[]) => {
+    for (const problem of problems) if (violations.length < MAX_VIOLATIONS) violations.push({ round, stage, problem });
+  };
 
   for (let i = 0; i < o.rounds; i++) {
     const r = playRound(state, balance, rng, o.skillDeg);
+    note(i, 'round', r.problems);
     state = r.state;
     time += balance.roundSeconds;
     const sp = spend(state, balance, o.estimateSamples);
+    note(i, 'spend', checkSpend(state, sp.state, sportId, balance));
     state = sp.state;
     time += o.spendPauseSec;
     const sport = state.sports[sportId];
@@ -222,7 +239,7 @@ export function simulateCampaign(balance: Balance, seed: number, options: Partia
     rounds.push({ index: i, timeSec: time, money: r.money, shots: r.shots, hits: r.hits, limbs: sport.limbs, ball: sport.limbBalls[0] ?? '', levels: { ...sport.upgrades }, trophies: state.trophies });
   }
   if (time <= 3600) longestQuiet = Math.max(longestQuiet, time - lastStepAt);
-  return { seed, rounds, milestones: m, longestQuietSec: longestQuiet, finalState: state };
+  return { seed, rounds, milestones: m, longestQuietSec: longestQuiet, finalState: state, violations };
 }
 
 export function median(xs: number[]): number {
