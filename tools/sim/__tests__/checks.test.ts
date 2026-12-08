@@ -17,9 +17,11 @@ describe('checkSave', () => {
   });
 
   it('catches a state that does not load back', () => {
-    expect(checkSave(makeStateWith('basketball', { money: -5 }), balance)).toEqual(['the save does not load back (deserialize returned null)']);
-    expect(checkSave(makeStateWith('basketball', { money: Number.NaN }), balance)).toHaveLength(1);
-    expect(checkSave(makeStateWith('basketball', { limbBalls: ['no-such-ball'] }), balance)).toHaveLength(1);
+    const broken = ['the save does not load back (deserialize returned null)'];
+    expect(checkSave(makeStateWith('basketball', { money: -5 }), balance)).toEqual(broken);
+    expect(checkSave(makeStateWith('basketball', { money: Number.NaN }), balance)).toEqual(broken);
+    // One limb with one assigned ball, so only the unknown ball id is wrong.
+    expect(checkSave(makeStateWith('basketball', { limbs: 1, limbBalls: ['no-such-ball'] }), balance)).toEqual(broken);
   });
 
   it('catches a field the save drops', () => {
@@ -40,7 +42,10 @@ describe('checkRound', () => {
   });
 
   it('catches a refused settle', () => {
-    expect(checkRound(before, null, playedRound(before, 0, 0, 0), sport, balance)).toEqual(['settleRound refused the round']);
+    const finished = { ...playedRound(before, 5, 2, 1), finished: true };
+    const settled = settleRound(before, balance, finished);
+    expect(settled.ok).toBe(false);
+    expect(checkRound(before, settled.ok ? settled.state : null, finished, sport, balance)).toEqual(['settleRound refused the round']);
   });
 
   it('catches money that does not add up and more hits than shots', () => {

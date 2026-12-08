@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 
 import { defaultBalance, formatMoney } from '../src/engine';
 import { fmtTime, median, medianMilestone, simulateCampaign, type CampaignResult, type Milestones } from './sim/core';
+import { MAX_VIOLATIONS } from './sim/checks';
 import { evaluateTargets } from './sim/targets';
 
 function arg(name: string, fallback: number): number {
@@ -91,6 +92,6 @@ writeFileSync(out, lines.join('\n') + '\n');
 console.log(lines.join('\n'));
 console.log(`\nwritten: ${out}`);
 if (broken.length > 0) {
-  console.error(`\n${broken.length} broken rule(s), see the Checks section.`);
+  console.error(`\n${broken.length} broken rule(s) (at most ${MAX_VIOLATIONS} kept per seed), see the Checks section.`);
   process.exitCode = 1;
 }
