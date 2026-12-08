@@ -2,12 +2,13 @@
 
 A small mobile sports game: aim a line, a character shoots balls at a hole, basket or goal in short timed rounds, every hit earns money, money buys upgrades. iPhone first, Android later. Built with Expo.
 
-Status: idea approved, design and setup phase. No game code yet.
+Status: version 1 in development. The game runs in Expo Go on the iPhone: basketball rounds, upgrades, balls, extra limbs, offline earnings. See `docs/STATUS.md` for the current state.
 
 ## Read first
 
 - `CLAUDE.md`: rules for people and AI assistants working here.
-- `docs/game-design.md`: the game. Part 1 is approved, Part 2 is still open.
+- `docs/game-design.md`: the game. Part 1 is approved; Part 2 holds new open questions.
+- `docs/STATUS.md`: what is built, what is next, how to test on the phone.
 
 ## Working here
 
