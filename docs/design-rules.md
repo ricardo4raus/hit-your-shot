@@ -51,7 +51,7 @@ Tokens live in `src/ui/theme.ts`; world colors per sport live with the layer tha
 | `ink` `#1F2430` | every outline, text on light fills |
 | `paper` `#FFF7E8` | light surfaces, highlights on paper things |
 | `accent` `#FF8A3D` | the main action button, the aim guide |
-| `good` green | money (the coin), a hit, a maxed bar |
+| `good` green | money (the banknotes), a hit, a maxed bar |
 | `cash` yellow | "NEW BEST!" and display lettering fill |
 | `bad` red | a destructive confirmation |
 | `arm` `#B07CF0` | reserved: anything about characters and arms, so the reveal has its own color |
@@ -72,7 +72,7 @@ Rules:
 - **Display:** Lilita One (SIL Open Font License, free). Used for: sport names, "NEW!", the round result number, the price on a button. Always with an `ink` outline (text stroke 2 px, or a duplicated layer offset by 1 px in four directions), always short, never a sentence.
 - **Interface:** Nunito (Open Font License). Weights: 700 for labels and numbers, 600 for body. No other weights.
 - Numbers that change every frame (money during a round) sit left-aligned in a fixed-width box, so the text does not jump when digits change. Nunito has tabular figures; use them.
-- **Money is never display lettering** (owner 2026-11-19: "the 3D money font is not good; a green money icon and the numbers like a normal mobile game"). Everywhere money appears it is the green coin (`src/ui/money.tsx`: `good` disc, ink outline, dollar sign) followed by plain bold Nunito digits: the pill, prices on buttons, the round's result, the shop. Display lettering is for sport names and "NEW!" only.
+- **Money is never display lettering** (owner 2026-11-19: "the 3D money font is not good; a green money icon and the numbers like a normal mobile game"). Everywhere money appears it is the money icon followed by plain bold Nunito digits. The icon is two green banknotes, one over the other and both tilted (owner 2026-12-08, replacing the coin; `src/ui/money.tsx`: `good` bills lit from the top, a lighter inner panel, a round seal with the dollar sign, ink outlines; below 26 pt the seal's sign and the corner dots are left out). Used in the pill, prices on buttons, the round's result, the shop. Display lettering is for sport names and "NEW!" only.
 - ALL CAPS only in the display font, and only for one or two words. Labels and body are sentence case.
 - Minimum sizes: 14 pt body, 16 pt labels on buttons, 28 pt display. Nothing on screen is smaller than 12 pt, ever, including the pips' tiny numbers, which do not exist.
 - No Inter, Roboto, Poppins, Montserrat, SF Pro or system default anywhere. If a font is not installed, the screen is not finished.
@@ -84,9 +84,9 @@ Rules:
 - Portrait only. Design at 375 × 812 pt and check at 360 × 740 (small Android) and 430 × 932 (large iPhone).
 - Grid: 16 pt gutter, 8 pt base unit, 12 pt between cards. Touch targets at least 48 × 48 pt.
 - The play field fills the **whole screen**, seen **from behind the character** (owner decision 2026-11-16, like the first reference). The camera stands behind the character's right shoulder and looks at the target: the target sits on the screen's center line, the character stands **left of center** with its back to the player and takes a little under half the height, its legs run under the cards. From dead behind, the shooting hand hid behind the head and the ball's arc was a vertical line; the shoulder view (first screenshots, 2026-11-16) shows both. The camera never moves. Numbers in `src/features/play/camera.ts`.
-- Money sits top center in a chunky navy pill with the shaded green coin and plain digits. Settings is a round 3D button top right. Nothing else is in the top bar during a round.
+- Money sits top center in a chunky navy pill with the green banknotes and plain digits. Settings is a round 3D button top right. Nothing else is in the top bar during a round.
 - The upgrade cards sit over the bottom 30%: three cards, equal width, each with name, icon, pips, and one button that shows the price. **The cards exist only between rounds** (owner decision 2026-11-16): they slide away when a round starts and come back when it ends. Buying happens only between rounds (owner decision 2026-11-15); the buttons stay disabled during a round as a second guard. The cards stand on a navy tray with a lit top edge; each has a "Lv" chip, a segmented level bar and a 3D price button that is grey when unaffordable and green when it can be pressed (2026-11-22). Shop is a tab on the tray edge.
-- Between rounds **one play button** stands centered above the cards. After a round the money it made stands right of the character as the coin and digits in a pill, a crooked "NEW BEST!" above it on a best round, the commentator's line in a small caption under it. The play button sits half sunk into the tray's top edge (2026-11-22). **No panel, no card** (owner decision 2026-11-16): the character stopping is the signal that the round is over.
+- Between rounds **one play button** stands centered above the cards. After a round the money it made stands right of the character as the banknotes and digits in a pill, a crooked "NEW BEST!" above it on a best round, the commentator's line in a small caption under it. The play button sits half sunk into the tray's top edge (2026-11-22). **No panel, no card** (owner decision 2026-11-16): the character stopping is the signal that the round is over.
 - If a screen feels empty, that is the world's job to fix (crowd, lights, floor detail), not the interface's job to fix with widgets. No interface element covers the character: the result money, the "NEW BEST!" tag and the commentator's caption sit in the empty court to its right (2026-11-22).
 - Every screen has **one odd choice**: something off-grid, oversized or tilted that a template would not do. On the play screen it is the character cut by the bottom edge, a back in the foreground against a small basket, and the "NEW!" tag hanging crooked beside the round's money. One per screen, never three.
 
@@ -185,7 +185,7 @@ Example pool (write more in this register; delete anything that sounds like it b
 Interface labels:
 
 - Nouns and verbs, no adjectives. "Accuracy", "Fire rate", "Income", "Upgrade", "Play again". Not "Awesome upgrades", not "Super income boost".
-- Prices on the button itself: a coin glyph and the number. No "Buy for".
+- Prices on the button itself: the money icon and the number. No "Buy for".
 - The shop card for a new character shows a name and a silhouette, nothing else. Names are ordinary: Doug, Petra, Lennart, Mo, Ingrid. No puns in names.
 - Settings, privacy and purchase screens are written plainly and completely. Humor stops at the settings door.
 

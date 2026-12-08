@@ -26,7 +26,7 @@ import Animated, {
 import { strings } from '@/content/strings';
 import { boostLeftMs } from '@/engine';
 import { balance, useGame, type Offer } from '@/store/game';
-import { AppText, CoinGlyph, Money, OutlinedText, Pill, StickerButton, border, colors, space } from '@/ui';
+import { AppText, Money, MoneyGlyph, OutlinedText, Pill, StickerButton, border, colors, space } from '@/ui';
 
 const CARD_WIDTH = 148;
 const BADGE = 36;
@@ -139,7 +139,7 @@ function OfferCard({ offer }: { offer: Offer }) {
               {strings.offers.x2}
             </OutlinedText>
           ) : (
-            <CoinGlyph size={28} />
+            <MoneyGlyph size={28} />
           )}
         </View>
         <View style={styles.words}>

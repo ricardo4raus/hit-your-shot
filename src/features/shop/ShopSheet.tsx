@@ -3,7 +3,7 @@
  * (the card never says what is different about them; design rules section 8), remove ads and restore purchases. The content mounts only
  * while the sheet is open, and the per-ball estimates are memoized on the sport state, because the estimate runs the real shot resolver.
  * Styled as the arena's navy tray (ui/sheet.tsx): Lilita headings with an ink outline, rows in inset wells, 3D buttons, prices as the
- * coin and Nunito digits.
+ * money icon and Nunito digits.
  */
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';

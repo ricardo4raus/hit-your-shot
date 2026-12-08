@@ -1,7 +1,7 @@
 /**
  * The welcome-back panel: what the sport earned while the app was closed, how long that was, a "Double" offer and "Keep". Centered over
  * everything on an ink scrim. No confetti; the money and a plain sentence are enough (design rules section 9, the confetti budget).
- * A navy 3D card like the arena's trays: a short Lilita title, the money as the coin and big Nunito digits in an inset well, 3D buttons.
+ * A navy 3D card like the arena's trays: a short Lilita title, the money as the money icon and big Nunito digits in an inset well, 3D buttons.
  */
 import { StyleSheet, View } from 'react-native';
 

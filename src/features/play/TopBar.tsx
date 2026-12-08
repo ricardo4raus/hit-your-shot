@@ -1,5 +1,5 @@
 /**
- * The top bar: the money pill in the middle (a navy 3D pill, the shaded coin and Nunito digits, ui/money.tsx) and a round 3D settings
+ * The top bar: the money pill in the middle (a navy 3D pill, the green banknotes and Nunito digits, ui/money.tsx) and a round 3D settings
  * button in the top right corner, nothing else (design rules section 6). Three flex columns, no absolute positioning, so the corners
  * stay corners on every width. The digits are tabular in a fixed minimum width so they do not jump while the money counts; the pill pops
  * on a hit (ui/feedback.ts).
