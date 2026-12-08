@@ -15,7 +15,7 @@ Status: version 1 in development. Engine, store, play field, panels and the paci
 - `docs/STATUS.md`: where the project stands and what comes next. Update it when something lands.
 - `docs/architecture.md`: layers, contracts, shot resolution, the live round, agent workflow. Read before writing code.
 - `docs/pacing-report.md`: output of `npm run simulate`. Regenerate after any balance change.
-- `docs/dev-notes.md`: branches, PRs, CI, commit identity, where files go, the screenshot tool.
+- `docs/dev-notes.md`: branches, PRs, CI, commit identity, where files go, testing on the PC (`npm run pc`), the screenshot tool.
 - `docs/screenshots/`: the latest screenshots from the web build, one set per UI PR.
 
 ## Rules

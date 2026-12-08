@@ -1,17 +1,19 @@
 {
   "name": "hit-your-shot",
   "version": "0.1.0",
-  "main": "expo-router/entry",
+  "main": "index",
   "private": true,
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "pc": "tsx tools/pc.ts",
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "simulate": "tsx tools/simulate.ts",
-    "screenshot": "tsx tools/screenshot.ts"
+    "screenshot": "tsx tools/screenshot.ts",
+    "sfx": "tsx tools/make-sfx.ts"
   },
   "jest": {
     "preset": "jest-expo",
