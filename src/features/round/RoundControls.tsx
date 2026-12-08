@@ -40,8 +40,9 @@ const BUTTON_HEIGHT = 74;
 const SINK = 34;
 /** The result stands right of the character, from this fraction of the screen width to the right edge. */
 const SIDE_LEFT = 0.42;
-/** Longest amount (digits, point and suffix, as "18.49K") shown at the biggest money size; longer ones ("999.99K") use the next size
- * down so the pill stays inside the space right of the character on a 393-point-wide phone. */
+/** Longest amount, counted without the "+" (digits, point and suffix: "18.49K" is 6), shown at the biggest money size; longer ones
+ * ("999.99K") use the next size down so the pill stays inside the space right of the character on a 393-point-wide phone. "+18.49K" at
+ * the biggest size measured 211 of the 220 points there on the emulator (2026-12-08). */
 const XL_MAX_CHARS = 6;
 /** How far the hand travels each way. */
 const HINT_SWING = 26;

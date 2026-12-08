@@ -34,7 +34,7 @@ interface BillProps {
 
 /** One banknote: the lit face, the lighter inner panel, two dots and the round seal with "$". */
 function Bill({ size, cx, cy, rotate }: BillProps) {
-  const w = size * 0.94;
+  const w = size * 0.88;
   const h = size * 0.5;
   const bw = size >= 40 ? border.width : border.thin;
   const line = size >= 34 ? 1.5 : 1;
@@ -80,12 +80,12 @@ export interface MoneyGlyphProps {
   size?: number;
 }
 
-/** Two green banknotes, the front one up and to the right, both tilted clockwise. Decorative; fits a size × size box. */
+/** Two green banknotes, the front one up and to the right, both tilted clockwise. Decorative; the tilted bills stay inside the size × size box. */
 export function MoneyGlyph({ size = 22 }: MoneyGlyphProps) {
   return (
     <View style={{ width: size, height: size }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden aria-hidden>
-      <Bill size={size} cx={size * 0.47} cy={size * 0.64} rotate={8} />
-      <Bill size={size} cx={size * 0.53} cy={size * 0.38} rotate={12} />
+      <Bill size={size} cx={size * 0.48} cy={size * 0.64} rotate={8} />
+      <Bill size={size} cx={size * 0.52} cy={size * 0.38} rotate={12} />
     </View>
   );
 }
