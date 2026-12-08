@@ -74,6 +74,35 @@ hit-your-shot/
 
 Shared code for all apps in the portfolio lives in `../_shared/` later; see `docs/shared-code.md` for the plan and the candidates.
 
+## Testing on the PC
+
+Most testing happens on the PC; the phone is for the final check of each PR. Two ways, both with fast refresh (save a file, the game
+reloads):
+
+```sh
+npm run pc                    # Android emulator with Expo Go, the size of an iPhone 15/16 (393 x 852 points)
+npm run pc -- --web           # the web build in the browser: starts fastest, no sound, no haptics
+npm run pc -- --shot <name>   # PNG of the emulator screen into screenshots/ (ignored)
+npm run pc -- --avd Pixel_8   # any other emulator from Android Studio's Device Manager
+```
+
+`npm run pc` needs Android Studio with its SDK and one system image (Android Studio > Device Manager > create any device installs one).
+The first run creates the emulator `HYS_iPhone`, boots it (about a minute; later boots resume from a snapshot), installs the matching
+Expo Go and opens the game. Close the dev server with Ctrl+C; the emulator keeps running for the next start. Mouse drag is a finger drag.
+In the dev server's terminal, `r` reloads and `j` opens the debugger; Ctrl+M in the emulator opens the Expo menu.
+
+What the emulator shows and what it does not:
+
+| Same as the iPhone | Only the phone shows |
+| --- | --- |
+| Skia drawing, Reanimated, gestures, the store, the save, sound through expo-audio | frame rate: the emulator draws with the PC's graphics card, so smooth there says nothing about the phone |
+| screen size in points, so layout and text wrapping match closely | iOS-only bugs in Expo Go (the invisible balls of 2026-11-15 were one), haptics, the notch and home bar of the real phone |
+| the custom fonts (Lilita One, Nunito) | how the sounds feel through the phone speaker |
+
+AI agents use the same tool: start the emulator, drive it with `adb shell input tap <x> <y>` and `adb shell input swipe ...` (pixels of
+the 1179 x 2556 screen, three per point) and look with `--shot`. When `adb` reports `emulator-5562 offline` or "more than one device",
+another program listens on an emulator port (on the lead's PC an audio driver daemon); pass `-s emulator-5554`.
+
 ## Screenshots without a phone
 
 `npm run screenshot` exports the web build (`expo export --platform web`), serves it from a local port, opens it in a headless Google
