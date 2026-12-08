@@ -55,6 +55,14 @@ describe('computeOfflineEarnings', () => {
     expect(computeOfflineEarnings(awayFrom(0), balance, T0 + 10 * MINUTE)).toEqual({ seconds: 600, money: 0 });
   });
 
+  it('pays nothing below the minimum payout, so no "+0" panel and no double', () => {
+    // One minute after a $6 round earns $0.30.
+    const small = applyOfflineEarnings(awayFrom(6), balance, T0 + MINUTE);
+    expect(small.state.sports.basketball.money).toBe(0);
+    expect(small.state.offline.pendingDouble).toBe(0);
+    expect(small.events).toEqual([]);
+  });
+
   it('pays nothing below the minimum gap', () => {
     expect(computeOfflineEarnings(awayFrom(), balance, T0 + 1000)).toEqual({ seconds: 0, money: 0 });
   });

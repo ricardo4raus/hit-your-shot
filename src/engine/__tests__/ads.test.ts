@@ -1,4 +1,4 @@
-import { addBoost, boostActive, boostLeftMs, buyRemoveAds, canAddBoost } from '../ads';
+import { addBoost, boostActive, boostLeftMs, buyRemoveAds, canAddBoost, clampBoost } from '../ads';
 import { balance, makeState, T0 } from '../testing';
 
 const MIN = 60_000;
@@ -52,6 +52,23 @@ describe('the income boost', () => {
     const state = makeState({ ads: { boostUntil: T0 + CAP } });
     expect(boostLeftMs(state, balance, T0 - 24 * 60 * MIN)).toBe(CAP);
     expect(canAddBoost(state, balance, T0 - 24 * 60 * MIN)).toBe(false);
+  });
+});
+
+describe('clampBoost', () => {
+  it('makes a boost bought under a clock set forward run down from the cap', () => {
+    const year = 365 * 24 * 60 * MIN;
+    const bought = addBoost(makeState(), balance, T0 + year).state;
+    const clamped = clampBoost(bought, balance, T0);
+    expect(clamped.ads.boostUntil).toBe(T0 + CAP);
+    expect(boostLeftMs(clamped, balance, T0 + 30 * MIN)).toBe(CAP - 30 * MIN);
+    expect(boostActive(clamped, balance, T0 + CAP)).toBe(false);
+  });
+
+  it('leaves a normal boost and a bad clock alone', () => {
+    const state = addBoost(makeState(), balance, T0).state;
+    expect(clampBoost(state, balance, T0)).toBe(state);
+    expect(clampBoost(state, balance, Number.NaN)).toBe(state);
   });
 });
 

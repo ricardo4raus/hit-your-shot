@@ -107,6 +107,8 @@ export const BalanceSchema = z.object({
     fractionOfLastRoundPerMinute: z.number().nonnegative(),
     capMinutes: z.number().positive(),
     minSecondsAway: z.number().nonnegative(),
+    /** Less than this pays nothing: the panel would show "+0" and offer to double it. */
+    minPayout: z.number().nonnegative(),
     adDoubleMult: z.number().gt(1),
   }),
   ads: z.object({

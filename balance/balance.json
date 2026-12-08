@@ -71,6 +71,7 @@
     "fractionOfLastRoundPerMinute": 0.05,
     "capMinutes": 120,
     "minSecondsAway": 60,
+    "minPayout": 1,
     "adDoubleMult": 2
   },
   "ads": {
