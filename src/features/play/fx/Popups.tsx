@@ -31,7 +31,7 @@ const POP_SEC = 0.85;
 const BIG_SEC = 1.15;
 const SMALL_SCALE = 0.7;
 const MARGIN = 14;
-/** Popups stay below the top bar (money pill, settings). */
+/** Popups stay below the top bar (money box, settings). */
 const TOP_MIN = 120;
 /** A streak word sits this far below the rim (points). */
 const BIG_DROP = 96;

@@ -84,7 +84,7 @@ Rules:
 - Portrait only. Design at 375 × 812 pt and check at 360 × 740 (small Android) and 430 × 932 (large iPhone).
 - Grid: 16 pt gutter, 8 pt base unit, 12 pt between cards. Touch targets at least 48 × 48 pt.
 - The play field fills the **whole screen**, seen **from behind the character** (owner decision 2026-11-16, like the first reference). The camera stands behind the character's right shoulder and looks at the target: the target sits on the screen's center line, the character stands **left of center** with its back to the player and takes a little under half the height, its legs run under the cards. From dead behind, the shooting hand hid behind the head and the ball's arc was a vertical line; the shoulder view (first screenshots, 2026-11-16) shows both. The camera never moves. Numbers in `src/features/play/camera.ts`.
-- Money sits top center in a chunky navy pill with the green banknotes and plain digits. Settings is a round 3D button top right. Nothing else is in the top bar during a round.
+- Money sits top center in a dark navy box that hangs from the top edge of the screen (owner 2026-12-08): square at the edge, rounded at the bottom, ink outline, the green banknotes and white digits. The box reaches up under the status bar and the camera cutout; its face is darker than the cards' tray so the digits read on any background. Settings is a round 3D button top right. Nothing else is in the top bar during a round.
 - The upgrade cards sit over the bottom 30%: three cards, equal width, each with name, icon, pips, and one button that shows the price. **The cards exist only between rounds** (owner decision 2026-11-16): they slide away when a round starts and come back when it ends. Buying happens only between rounds (owner decision 2026-11-15); the buttons stay disabled during a round as a second guard. The cards stand on a navy tray with a lit top edge; each has a "Lv" chip, a segmented level bar and a 3D price button that is grey when unaffordable and green when it can be pressed (2026-11-22). Shop is a tab on the tray edge.
 - Between rounds **one play button** stands centered above the cards. After a round the money it made stands right of the character as the banknotes and digits in a pill, a crooked "NEW BEST!" above it on a best round, the commentator's line in a small caption under it. The play button sits half sunk into the tray's top edge (2026-11-22). **No panel, no card** (owner decision 2026-11-16): the character stopping is the signal that the round is over.
 - If a screen feels empty, that is the world's job to fix (crowd, lights, floor detail), not the interface's job to fix with widgets. No interface element covers the character: the result money, the "NEW BEST!" tag and the commentator's caption sit in the empty court to its right (2026-11-22).
@@ -129,7 +129,7 @@ Everything the player does gets a reaction within 100 ms. Everything the game do
 | Press a button | scales to 0.96 | 90 ms down, 160 ms up, spring with slight overshoot |
 | Drag the aim line | the perfect arc follows the finger with no smoothing; the two spread arcs follow | immediate |
 | Ball leaves the hand | ball stretches 1.15 along the direction of travel for 2 frames | 40 ms |
-| Hit | the net swishes (350 ms), a bright flash at the rim, a burst of sparks that falls and fades, a short popup word in the display font ("SWISH!", streak words), the money pill pops 1.12, the swish sound. **No coin rising from the hoop** (owner 2026-11-22: it looked odd) | under 700 ms |
+| Hit | the net swishes (350 ms), a bright flash at the rim, a burst of sparks that falls and fades, a short popup word in the display font ("SWISH!", streak words), the money counter pops 1.12, the swish sound. **No coin rising from the hoop** (owner 2026-11-22: it looked odd) | under 700 ms |
 | Hit streak | at streak thresholds a bigger word, the balls get a fire trail, a light screen shake, a crowd cheer | under 600 ms |
 | Miss | ball bounces with correct physics and the sound of the surface, then fades and shrinks away after landing so missed balls never clutter the court | physics, fade about 400 ms |
 | Round starts | the cards slide down out of the way; the play button fades | 280 ms, ease-out |
@@ -214,7 +214,7 @@ Run before any screenshot goes into a PR (`npm run screenshot` makes them from t
 4. Is there empty, unlit background with nothing in it? Fill it with the world (crowd, lights, floor detail), not with widgets.
 5. Is there an emoji, a stock icon, a system font, glass or a purple-blue gradient? Replace it.
 6. Read every word aloud. Does any sentence sound like an advertisement, or like encouragement? Cut it. (Short popup words on hits are the arena, not the commentator.)
-7. Does a hit feel good with the sound on and with it off? Flash, particles, word, pill pop, swish.
+7. Does a hit feel good with the sound on and with it off? Flash, particles, word, money pop, swish.
 8. Does any interface element cover the character? Move it.
 9. Is there one odd, deliberate choice on this screen? If not, make one.
 10. Would this screenshot hold up next to a top-chart game in the store? If it looks like a prototype, it is not done.
