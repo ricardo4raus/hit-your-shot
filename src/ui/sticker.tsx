@@ -2,7 +2,7 @@
  * Chunky 3D surfaces in the "polished arcade" style (design rules, 2026-11-22): one ink outline around the whole shape, a face lit from
  * above (a vertical gradient from a lighter top to the base color, plus a soft gloss band) and a darker lip of the same hue under it.
  * A button press pushes the face down onto its lip; Reduce Motion makes the push instant instead of springy. Button labels are Lilita
- * One with an ink outline; prices are the coin and Nunito digits (owner 2026-11-19). A disabled button is a cool grey face with
+ * One with an ink outline; prices are the money icon and Nunito digits (owner 2026-11-19). A disabled button is a cool grey face with
  * full-contrast lettering. Gradients are plain `backgroundImage` styles (React Native 0.88 and the web both draw them), so no canvas.
  */
 import { useCallback, type ReactNode } from 'react';
@@ -45,7 +45,7 @@ export interface StickerButtonProps {
   title: string;
   /** Second line of text. */
   subtitle?: string;
-  /** A price: the coin and the digits. With an empty title it is the whole label. */
+  /** A price: the money icon and the digits. With an empty title it is the whole label. */
   money?: number;
   color?: string;
   /** Lettering fill; defaults to paper on saturated faces and ink on light ones. */
@@ -233,5 +233,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   buttonFace: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 2 },
   gloss: { position: 'absolute', top: 3, left: 8, right: 8, backgroundColor: 'rgba(255, 255, 255, 0.22)' },
-  pill: { borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // flexGrow 0: a growing face inside an absolutely placed pill stretched to its container's full height on Android (2026-12-08).
+  pill: { flexGrow: 0, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 },
 });
