@@ -4,7 +4,7 @@ node_modules/
 # Expo / Metro
 .expo/
 /dist/
-# CanvasKit for the web preview, copied from node_modules by tools/screenshot.ts
+# CanvasKit for the web build, copied from node_modules by tools/screenshot.ts and tools/pc.ts
 /public/canvaskit.wasm
 /public/canvaskit.js
 # Raw screenshot output; the chosen ones are copied to docs/screenshots/ and committed
