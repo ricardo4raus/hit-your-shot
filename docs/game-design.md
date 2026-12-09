@@ -65,23 +65,29 @@ A round has three parts. This replaced the round flow of 2026-11-16 in its middl
 1. **Shoot.** The player presses the play button. The upgrade cards slide away and every limb shoots at the basket for `shootSeconds`.
    With poor accuracy some balls miss and bounce away as before. A higher fire rate puts more balls in the air.
 2. **Portal.** The basket is a **portal**: every ball that goes through the hoop disappears into it. The swish, the hit flash, the money
-   pop and the hit streak play as before when a ball goes in. The swoosh starts a short beat after the **last scored ball** went in
-   (`catch.portalDelaySec`); missed balls still bouncing then are left behind and not shown again. The camera swooshes through the hoop
+   pop and the hit streak play as before when a ball goes in. The swoosh starts `catch.portalDelaySec` after the **later** of two
+   moments: the end of the shoot, and the moment the last scored ball went in. Missed balls still bouncing then are left behind and not
+   shown again. The camera swooshes through the hoop
    into the other dimension in under a second. **If no ball scored, there is no portal and no catch**: the round ends after the shoot.
 3. **Catch.** A new scene: the portal is at the top, the player's **catch basket** at the bottom. The scored balls fall out of the portal
    in the order they went in (by the moment each went through the hoop, not the moment it was fired), with the gaps between those
    moments, so a higher fire rate means a denser rain. The first ball comes out `catch.firstDropDelaySec` after the swoosh. When the last
    ball is caught or dropped, the view swooshes back.
 
-**The catch never lasts longer than `catch.maxSeconds`** (about 4 seconds; owner, 2026-12-09). When the scored balls would take longer,
-all the gaps shrink by the same factor, so many balls fall close together and side by side as a dense rain.
+**The drops never spread over more than `catch.maxSeconds`** (about 4 seconds from the first ball out of the portal to the last; owner,
+2026-12-09). When the scored balls would take longer, all the gaps shrink by the same factor, so many balls fall close together and side
+by side as a dense rain. The whole catch is then at most `catch.firstDropDelaySec` + `catch.maxSeconds` + `catch.fallSec`.
 
 At the end nothing pops up, as before: the cards slide back, and above them, centered, one **play button** starts the next round. Over
 the button stands the money the round made (hits and catch bonuses together), "NEW!" beside it on a best round, and one commentator line
 under it. The first round is started with the same button. Offers and the shop stay hidden until the view is back.
 
-**Leaving the app during a round** (shoot or catch) settles the round at once: every hit so far pays, every ball not caught yet counts
-as dropped (lead decision 2026-12-09).
+**Leaving the app during a round** (going to the background, shoot or catch) settles the round at once: every shot already fired that
+scores pays its hit (shots are resolved when they fire), and every ball not caught yet counts as dropped. A round settled this way does
+**not** become the basis of the offline earnings; the last complete round stays the basis (lead decisions 2026-12-09).
+
+**A short interruption** (Control Center, a notification pulled down) pauses the catch until the app is active again, so no ball drops
+while the player cannot see it. The shoot keeps running as before.
 
 ### Where a ball falls (2026-12-09)
 
@@ -116,7 +122,8 @@ as dropped (lead decision 2026-12-09).
 - Catching is an upside, never a gate: a player who catches nothing still earns every hit, as before.
 - A combo lives within one round; every round starts at zero.
 - **What counts the bonuses:** the round's money, the best round and "NEW!", and the best-round Trophies include them. The "about $X per
-  round" line in the shop and the offline earnings count the hits only, because nobody catches there.
+  round" line in the shop and the offline earnings count the hits only, because nobody catches there. So the save keeps the last
+  complete round's hit money apart from its bonus money.
 - **The best round starts over** with the portal round: a best from the old 10-second rounds is out of reach for a long time. Trophies
   already earned stay, and no best-round milestone pays twice.
 
