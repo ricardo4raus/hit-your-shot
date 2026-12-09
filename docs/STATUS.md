@@ -54,7 +54,8 @@ Where the project stands and what comes next. Updated 2026-12-09.
   1. Engine: the sideways crossing point in the shot result, a target that can stand still, `shootSeconds`, a catch module (drop
      schedule with the 4-second squeeze, combo, bonus) with tests; `docs/architecture.md` updated to the new round.
   2. Store: round phases shoot, portal, catch, settle; the catch input; settling on leaving the app (the offline basis kept from the
-     last complete round, hit money apart from bonus money); the catch pausing on a short interruption.
+     last complete round, hit money apart from bonus money, with a save version bump and a migration that treats the old last-round
+     money as hit money); the portal and the catch pausing on a short interruption.
   3. Balance: switch to the still basket, the 3-second shoot and the faster start; combo steps; offline earnings and best-round Trophies
      retuned; the best round starting over in the save; the simulator's three catch models. Tuned with the catch on in the simulator
      and the pacing test; on `main` the bonus starts paying only with step 4, so for one PR progress is a little slower than tuned.

@@ -84,10 +84,11 @@ under it. The first round is started with the same button. Offers and the shop s
 
 **Leaving the app during a round** (going to the background, shoot or catch) settles the round at once: every shot already fired that
 scores pays its hit (shots are resolved when they fire), and every ball not caught yet counts as dropped. A round settled this way does
-**not** become the basis of the offline earnings; the last complete round stays the basis (lead decisions 2026-12-09).
+**not** become the basis of the offline earnings; the last complete round stays the basis. Otherwise it counts like any round: rounds
+played, best round and best-round Trophies (lead decisions 2026-12-09).
 
-**A short interruption** (Control Center, a notification pulled down) pauses the catch until the app is active again, so no ball drops
-while the player cannot see it. The shoot keeps running as before.
+**A short interruption** (Control Center, a notification pulled down) pauses the portal and the catch until the app is active again, so
+no ball drops and no swoosh plays while the player cannot see it. The shoot keeps running as before.
 
 ### Where a ball falls (2026-12-09)
 
