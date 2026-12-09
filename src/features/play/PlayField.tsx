@@ -21,7 +21,7 @@ import { Canvas, Group, useFont } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Easing, runOnJS, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withTiming, type FrameInfo } from 'react-native-reanimated';
+import { cancelAnimation, Easing, runOnJS, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withTiming, type FrameInfo } from 'react-native-reanimated';
 
 import { ballDefOf, limbAnchors, limbRates, muzzleOffsets, spreadDeg, type ShotResult } from '@/engine';
 import { balance, useGame } from '@/store/game';
@@ -169,7 +169,10 @@ export function PlayField({ width, height }: PlayFieldProps) {
       return;
     }
     if (swoosh.value === 0) {
-      // Left before the swoosh in had moved (a reset at once): the court is back, nothing to animate.
+      // Left before the swoosh in had moved (a reset at once): the court is back, nothing to animate. The queued swoosh in is cancelled
+      // so its end callback cannot switch the view to the catch after the round.
+      cancelAnimation(swoosh);
+      swoosh.value = 0;
       setView('court');
       return;
     }
