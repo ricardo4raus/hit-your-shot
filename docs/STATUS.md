@@ -4,6 +4,11 @@ Where the project stands and what comes next. Updated 2026-12-09.
 
 ## Done
 
+- **The portal round (owner, 2026-12-09; `docs/game-design.md`):** the hoop stands still and is a portal, a 3-second shoot without
+  aiming, the swoosh into a catch scene where the scored balls fall at the lane where they went in, a catch basket, combos with a bonus
+  on top of the hits. Part 1 (engine, store, simulator, catch off) in PR 35; part 2 (the play field, the new balance, the catch on,
+  save version 3 with the best round started over) in the next PR. Balance tuned for an average catcher (`docs/pacing-report.md`); a
+  player who catches nothing progresses at about half the pace. Development builds have an FPS meter in the test panel.
 - Design: game design (all items decided), design rules, analysis, decision log, shared-code plan.
 - Repository: CI (private data scan, markdown lint, typecheck, tests), ruleset on `main`, PR template, noreply identity. 294 tests in
   total (`npm test`, 2026-12-08).
@@ -48,23 +53,13 @@ Where the project stands and what comes next. Updated 2026-12-09.
 
 ## Not yet done
 
-- **The portal round (owner, 2026-12-09; `docs/game-design.md`):** a still basket, a 3-second shoot without aiming, the basket as
-  a portal, a catch scene with combos. Part 1 (engine, store, simulator; catch off) in PR 35. Proposed order, one pull request each. `main` stays playable and CI green
-  throughout: the catch is behind `catch.enabled` in `balance.json` and the old numbers stay until step 3.
-  1. Engine: the sideways crossing point in the shot result, a target that can stand still, `shootSeconds`, a catch module (drop
-     schedule with the 4-second squeeze, combo, bonus) with tests; `docs/architecture.md` updated to the new round.
-  2. Store: round phases shoot, portal, catch, settle; the catch input; settling on leaving the app (the offline basis kept from the
-     last complete round: `lastRoundMoney` already holds hit money only, so the save format stays); the portal and the catch pausing
-     on a short interruption. Steps 1 and 2 are done in part 1, with the catch off.
-  3. Balance: switch to the still basket, the 3-second shoot and the faster start; combo steps; offline earnings and best-round Trophies
-     retuned; the best round starting over in the save; the simulator's three catch models. Tuned with the catch on in the simulator
-     and the pacing test. Done together with step 4 (part 2), since the new numbers only pace right with the catch on. The simulator's
-     catch models are in part 1. `catch.crossingHalfWidthM` is one number for every sport: football's wide goal needs its own when
-     football gets the portal.
-  4. Play field: first the catch scene, the swoosh and the combo in `docs/design-rules.md` as a proposal for the owner; then the portal
-     look, the swoosh, the catch scene and its basket, no aim drag, the hand hint moved to the catch; `catch.enabled` on; screenshots;
-     "How to test on the iPhone" below updated.
-  5. Test panel (the instant round with a catch model), dev notes, the analysis.
+- **Phone test of the portal round** (built 2026-12-09, checked only in the web build and the tests): frame rate in Expo Go during
+  the swoosh and a dense rain (the test panel's FPS meter shows it), dragging the catch basket with a real finger, the sounds, the first
+  round (about 10 shots, about 6 hits).
+- Portal round follow-ups: a catch sound of its own needs a playback rate in the audio service (a catch plays the hit sound now); the
+  "NEW BEST!" tag can be cut off at the right edge with large amounts; dense rain from an accurate player stacks in one column; the
+  longest quiet stretch in hour 1 is 8.4 min (target under 8); `catch.crossingHalfWidthM` is one number for every sport, football's wide
+  goal needs its own when football gets the portal.
 - Open for the owner: upgrades for the catch (`docs/open-decisions.md` item 20).
 - **Phone test of the visual overhaul**: frame rate in Expo Go with the arena, the crowd and the hit effects; how the synthesized
   sounds sound; whether the first sound lags while the players load; the banknote money icon, the money box at the left edge and
@@ -95,5 +90,6 @@ npm install
 npx expo start            # add --tunnel if the phone cannot reach the PC
 ```
 
-Scan the QR code with the iPhone camera; Expo Go opens the app. Drag left or right on the field to aim; press Play to start a round.
+Scan the QR code with the iPhone camera; Expo Go opens the app. Press Play to start a round; in the catch, drag left or right to move
+the basket.
 Report what feels wrong in `docs/decisions.md` or as an issue; screenshots go into the PR that fixes them.

@@ -2,8 +2,8 @@
 
 How the code is split, how the parts talk, and how several agents build it in parallel. Same shape as `neural-tycoon`; differences are called out.
 
-> **The portal round (owner, 2026-12-09)**: the engine, the store and the simulator support it ("The round, live" below); it is off
-> (`catch.enabled` false) until the play field's catch scene lands. Until then the basket still moves and the player still aims.
+> **The portal round (owner, 2026-12-09)** is on: the basket stands still, there is no aim, the shoot is followed by the catch ("The
+> round, live" below; the catch scene is `src/features/catch/`). The yaw aim and the moving target stay in the engine for other sports.
 
 ## Layers
 
