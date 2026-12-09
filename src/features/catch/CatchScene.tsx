@@ -188,8 +188,7 @@ export function CatchScene({ width, height, sportId, swoosh, pivotX, pivotY, red
       if (pairs !== null) runOnJS(reportJudged)(pairs);
     }
     if (combo.value !== r.combo) combo.value = r.combo;
-    const last = frame.value.count;
-    frame.value = drawCatch(r, ct, args, last);
+    frame.value = drawCatch(r, ct, args, frame.value);
   }, [run, clockSV, judging, basket, combo, frame, args]);
   const loop = useFrameCallback(onFrame, false);
   useEffect(() => {

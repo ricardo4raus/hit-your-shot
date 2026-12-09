@@ -3,7 +3,8 @@
  * the balls falling out of the portal, a caught ball sinking behind the basket's front, a dropped ball falling past and shrinking away,
  * the small ring and sparks of a catch, and the popup word slots. Everything is batched into a few paths (the ball look of
  * play/layers/ballLook.tsx); only the drops still drawn are visited (run.live moves past finished ones, the loop stops at the first drop
- * that has not left the portal yet). Pure function of (run, ct): a paused catch draws the same frame.
+ * that has not left the portal yet). Pure function of (run, ct): a paused catch draws the same frame. When nothing is drawn (before the
+ * first drop, the pause at the end, the swoosh out) the previous empty frame is kept instead of building new empty paths.
  */
 import { Skia, type SkPath } from '@shopify/react-native-skia';
 
@@ -48,6 +49,8 @@ export interface CatchFrame {
   words: number[];
   /** Balls drawn this frame. */
   count: number;
+  /** Nothing is drawn: no ball, ring, spark, dip or word. */
+  quiet: boolean;
 }
 
 function hash(a: number, b: number): number {
@@ -72,6 +75,7 @@ export function emptyFrame(): CatchFrame {
     ctMs: 0,
     words,
     count: 0,
+    quiet: true,
   };
 }
 
@@ -86,19 +90,24 @@ export interface DrawArgs {
   reduced: boolean;
 }
 
-/** `lastCount`: balls drawn last frame (above MARK_MAX the markings are left out). */
-export function drawCatch(run: CatchRun, ct: number, a: DrawArgs, lastCount: number): CatchFrame {
+/** Whether this frame draws nothing: no drop has left the portal past the finished ones, no basket dip, no word. */
+function isIdle(run: CatchRun, ct: number): boolean {
+  'worklet';
+  if (run.live < run.n && run.drops[run.live * DROP_STRIDE + D_DROP]! <= ct) return false;
+  if (run.lastCatchAt >= 0 && ct - run.lastCatchAt < DIP_SEC) return false;
+  for (let w = 0; w < MAX_WORDS; w++) {
+    const o = w * WORD_STRIDE;
+    const age = ct - run.words[o + 1]!;
+    if (run.words[o]! >= 0 && age >= 0 && age < WORD_SEC) return false;
+  }
+  return true;
+}
+
+/** `prev`: the frame drawn last (above MARK_MAX balls the markings are left out; an empty one is kept while nothing is drawn). */
+export function drawCatch(run: CatchRun, ct: number, a: DrawArgs, prev: CatchFrame): CatchFrame {
   'worklet';
   const L = a.L;
   const d = run.drops;
-  const ball = makeBall();
-  const dropped = makeBall();
-  const ring = Skia.PathBuilder.Make();
-  const spark = Skia.PathBuilder.Make();
-  const kind = lastCount > MARK_MAX ? -1 : a.kind;
-  const thin = a.reduced ? 2 : 1;
-  let count = 0;
-  let pops = 0;
 
   // Drops before `live` are finished for good.
   while (run.live < run.next) {
@@ -108,6 +117,19 @@ export function drawCatch(run: CatchRun, ct: number, a: DrawArgs, lastCount: num
     if (!done) break;
     run.live = i + 1;
   }
+
+  // Nothing to draw and nothing drawn last frame: keep its empty paths, only the portal's swirl turns on.
+  const idle = isIdle(run, ct);
+  if (idle && prev.quiet) return { ...prev, ctMs: ct * 1000 };
+
+  const ball = makeBall();
+  const dropped = makeBall();
+  const ring = Skia.PathBuilder.Make();
+  const spark = Skia.PathBuilder.Make();
+  const kind = prev.count > MARK_MAX ? -1 : a.kind;
+  const thin = a.reduced ? 2 : 1;
+  let count = 0;
+  let pops = 0;
 
   for (let i = run.live; i < run.n; i++) {
     const o = i * DROP_STRIDE;
@@ -230,5 +252,6 @@ export function drawCatch(run: CatchRun, ct: number, a: DrawArgs, lastCount: num
     ctMs: ct * 1000,
     words,
     count,
+    quiet: idle,
   };
 }
