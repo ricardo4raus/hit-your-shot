@@ -179,7 +179,8 @@ The portal round's second scene (`docs/game-design.md` "Round flow"). Built in `
   swish sound. **A combo step** (the multiplier goes up, `catch.combo`): a popup word over the basket, "COMBO ×1.5", and the crowd cheer.
   At most two words on screen. **A drop:** the ball falls past the rim and fades, the count goes back to blank, the floor sound. No word,
   no shake: a drop is information, not a punishment.
-- **The first catch** of a new player shows the hand sliding left and right with "DRAG TO CATCH" over the basket until the first touch.
+- **The first catch** after each app start shows the hand sliding left and right with "DRAG TO CATCH" over the basket until the first
+  touch (lead 2026-12-09); without a touch it shows again on the next catch.
   "DRAG TO AIM" is gone with the aim.
 - **Haptics:** the store's soft tick on catches (throttled, about one per 90 ms). Nothing per ball beyond that, nothing on a drop.
 

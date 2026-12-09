@@ -66,6 +66,9 @@ const HALF = balance.catch.basketHalfWidth;
 const STEPS = balance.catch.combo.map((s) => s.from);
 const STEP_WORDS = balance.catch.combo.map((s, i) => (i === 0 ? '' : strings.catch.comboStep(s.mult)));
 
+/** The player has touched a catch since the app started: the "DRAG TO CATCH" hint shows on every catch until then (lead 2026-12-09). */
+let touchedSinceLaunch = false;
+
 /**
  * The catch's judgments arrive here once per frame at most (JS thread): the store pays them, then the sounds play. A catch plays the
  * swish, a drop the floor bounce, a combo reaching a step the crowd; the audio service thins repeats.
@@ -130,6 +133,7 @@ export function CatchScene({ width, height, sportId, swoosh, pivotX, pivotY, red
   const [hint, setHint] = useState(false);
   // The hint goes after the first touch has faded it (its hand loops, so it must not stay mounted unseen).
   const hideHint = useCallback(() => {
+    touchedSinceLaunch = true;
     setTimeout(() => setHint(false), motion.panelIn);
   }, []);
 
@@ -159,7 +163,8 @@ export function CatchScene({ width, height, sportId, swoosh, pivotX, pivotY, red
       combo.value = 0;
       touched.value = held ? 1 : 0;
       judging.value = true;
-      setHint(!held && s.state.sports[s.state.currentSport].roundsPlayed === 0);
+      if (held) touchedSinceLaunch = true;
+      setHint(!touchedSinceLaunch);
     };
     const now = useGame.getState();
     if (now.stage === 'catch' && now.phase === 'playing') begin(now);
