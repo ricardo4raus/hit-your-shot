@@ -1,6 +1,6 @@
 # Status
 
-Where the project stands and what comes next. Updated 2026-12-08.
+Where the project stands and what comes next. Updated 2026-12-09.
 
 ## Done
 
