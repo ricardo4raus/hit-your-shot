@@ -4,7 +4,7 @@ One entry per open item in Part 2 of `docs/game-design.md`. Each entry has a pro
 
 Written 2026-11-15. Background and benchmarks are in `docs/analysis.md`. Decisions are logged in `docs/decisions.md`.
 
-**Status after the owner's decisions of 2026-11-15 (two rounds): everything is decided.** Round 2 accepted every remaining proposal as written, with two changes: item 7 has **no cap** (limbs are procedural), and extreme ball volume is a supported play style (see `docs/game-design.md`, Ball types). Domain: `hityourshot.app`. This file stays as the record of the reasoning; new open items get a new numbered entry. Since 2026-12-09: item 19 (the portal round) is decided and replaces items 1 and 17; item 20 (catch upgrades) is open.
+**Status after the owner's decisions of 2026-11-15 (two rounds): everything is decided.** Round 2 accepted every remaining proposal as written, with two changes: item 7 has **no cap** (limbs are procedural), and extreme ball volume is a supported play style (see `docs/game-design.md`, Ball types). Domain: `hityourshot.app`. This file stays as the record of the reasoning; new open items get a new numbered entry. Since 2026-12-09: item 19 (the portal round) is decided, replaces items 1 and 17 and changes items 11 and 13; item 20 (catch upgrades) is open.
 
 ---
 
@@ -111,6 +111,7 @@ Written 2026-11-15. Background and benchmarks are in `docs/analysis.md`. Decisio
 ## 11. Extra features (combos, special balls, prestige, offline earnings)
 
 **Decided 2026-11-15: small capped offline earnings in version 1.** Combos, special balls and prestige stay out of version 1 as proposed.
+**Changed 2026-12-09 by item 19:** the catch combo is in version 1; special balls and prestige stay out.
 
 **Proposal:**
 
@@ -142,6 +143,8 @@ Written 2026-11-15. Background and benchmarks are in `docs/analysis.md`. Decisio
 ## 13. Version 1 scope
 
 **Decided 2026-11-15, as proposed, with one addition from the owner: every sport starts with one limb of the kind the sport uses (one arm in basketball and golf, one foot in football).** The table is now Part 1 of the game design.
+**Changed 2026-12-09 by item 19:** the basket stands still and is a portal, and the catch with combos is in; the current table is in
+`docs/game-design.md` Part 1.
 
 **Proposal (confirming and extending the suggestion in Part 2):**
 
