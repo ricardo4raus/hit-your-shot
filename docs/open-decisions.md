@@ -4,13 +4,13 @@ One entry per open item in Part 2 of `docs/game-design.md`. Each entry has a pro
 
 Written 2026-11-15. Background and benchmarks are in `docs/analysis.md`. Decisions are logged in `docs/decisions.md`.
 
-**Status after the owner's decisions of 2026-11-15 (two rounds): everything is decided.** Round 2 accepted every remaining proposal as written, with two changes: item 7 has **no cap** (limbs are procedural), and extreme ball volume is a supported play style (see `docs/game-design.md`, Ball types). Domain: `hityourshot.app`. This file stays as the record of the reasoning; new open items get a new numbered entry. Since 2026-12-09: item 19 (the portal round) is decided, item 20 (catch upgrades) is open.
+**Status after the owner's decisions of 2026-11-15 (two rounds): everything is decided.** Round 2 accepted every remaining proposal as written, with two changes: item 7 has **no cap** (limbs are procedural), and extreme ball volume is a supported play style (see `docs/game-design.md`, Ball types). Domain: `hityourshot.app`. This file stays as the record of the reasoning; new open items get a new numbered entry. Since 2026-12-09: item 19 (the portal round) is decided and replaces items 1 and 17; item 20 (catch upgrades) is open.
 
 ---
 
 ## 1. Round length
 
-**Decided 2026-11-15 (round 2): as proposed.**
+**Decided 2026-11-15 (round 2): as proposed. Replaced 2026-12-09 by item 19: a 3-second shoot and a catch.**
 
 **Proposal:** 10 seconds, fixed, as a number in `balance.json`. Measure, then test 8 and 12 with the simulator and on the phone.
 
@@ -215,7 +215,8 @@ Performance plan: the scene is one Skia canvas; ball positions live in shared va
 
 ## 17. New proposal: the target moves
 
-**Decided 2026-11-15: yes. Obstacles only in hard mode.**
+**Decided 2026-11-15: yes. Obstacles only in hard mode. Replaced 2026-12-09 by item 19: the basket stands still and there is no aiming;
+the skill is the catch.**
 
 Not in Part 2, raised by the analysis. **Proposal:** every sport has a slow, visible motion in the target, in `balance.json`: the basket slides on a rail (period about 4 seconds, amplitude a third of the field), the golf hole sits on a slope that changes each round, the football goalkeeper (a cone on a stick) drifts. Version 1: the sliding basket only.
 
@@ -246,13 +247,16 @@ limbs mean a rain of balls, which shows off the limb surprise; the goal and the 
 **Risks and how the rules answer them:**
 
 - Idle players expect progress without skill. A scored ball pays as before; catching only adds a bonus.
-- Late in the game hundreds of balls score. At most `maxFallingBalls` fall at once; the rest wait in the portal.
+- Late in the game hundreds of balls score. The catch never lasts longer than about 4 seconds; the gaps shrink into a dense rain.
 - With perfect accuracy every ball falls in the middle and the catch needs no movement. Accepted for now: it is the reward for a maxed
   card. Catch upgrades or variety are item 20.
 - The swoosh plays every round. It stays under a second each way.
 
+- A 3-second shoot at the old starting fire rate is about 4 shots. The starting fire rate is raised to about 8 to 10 shots in round 1.
+- A missed ball can bounce for seconds. The swoosh starts after the last hit, not after the last miss.
+
 **Cost:** large, several pull requests: the engine (a still target, the crossing point, a catch module for the drop schedule, the
-streak and the bonus), the store (round phases), the simulator and a new balance, the play field (portal look, swoosh, catch scene,
+combo and the bonus), the store (round phases), the simulator and a new balance, the play field (portal look, swoosh, catch scene,
 basket drag), the test panel. **If no:** the current round stays.
 
 ## 20. New proposal: upgrades for the catch
