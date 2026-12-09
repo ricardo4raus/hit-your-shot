@@ -609,6 +609,81 @@ describe('football and golf', () => {
   });
 });
 
+describe('cross (where the ball went through, for the catch)', () => {
+  /** The target's sideways position the crossing is measured from: the hoop and the hole where they are at t, the goal mouth at 0. */
+  function targetZ(sport: SportId, t: number, phase: number): number {
+    return sport === 'football' ? 0 : targetPose(balance.sports[sport], t, phase).center.z;
+  }
+
+  it('is 0 on a miss in every sport', () => {
+    expect(resolveShot(shot({ aim: 0.5 }), rng(), withStaticHoop()).cross).toBe(0);
+    const football = balance.sports.football;
+    const wide = Math.atan2(football.target.halfWidth + 0.5, football.target.center.x - football.field.origin.x);
+    expect(resolveShot(shot({ sport: 'football', ballId: 'match', aim: wide }), rng(), withStaticKeeper()).cross).toBe(0);
+    expect(resolveShot(shot({ sport: 'golf', ballId: 'golf', aim: 0.8, targetPhase: Math.PI / 2 }), rng(), balance).cross).toBe(0);
+    for (const input of randomShots(60, 5)) {
+      const result = resolveShot(input, rng(9), balance);
+      if (!result.hit) expect(result.cross).toBe(0);
+    }
+  });
+
+  it('is positive when the ball goes through right of the hoop center and negative left of it', () => {
+    const b = withStaticHoop();
+    const dx = b.sports.basketball.target.center.x - b.sports.basketball.field.origin.x;
+    const right = resolveShot(shot({ aim: Math.atan2(0.15, dx) }), rng(), b);
+    const left = resolveShot(shot({ aim: Math.atan2(-0.15, dx) }), rng(), b);
+    expect(right.hit).toBe(true);
+    expect(left.hit).toBe(true);
+    expect(right.cross).toBeGreaterThan(0.1);
+    expect(left.cross).toBeLessThan(-0.1);
+    expect(left.cross).toBeCloseTo(-right.cross, 9);
+  });
+
+  it('is the sideways offset from the target center at the crossing, within the sensor half width, in every sport', () => {
+    const g = balance.physics.gravity;
+    for (const sport of ['basketball', 'football', 'golf'] as SportId[]) {
+      const def = balance.sports[sport];
+      const dx = def.target.center.x - def.field.origin.x;
+      const r = createRng(21);
+      let hits = 0;
+      for (let i = 0; i < 150; i++) {
+        const targetPhase = r() * 2 * Math.PI;
+        const t = r() * balance.shootSeconds;
+        const ball = def.balls[Math.floor(r() * def.balls.length)]!;
+        const base =
+          sport === 'basketball'
+            ? predictYaw(def, ball, g, t, targetPhase)
+            : sport === 'golf'
+              ? Math.atan2(targetPose(def, t, targetPhase).center.z, dx)
+              : Math.atan2((r() * 2 - 1) * def.target.halfWidth, dx);
+        const aim = base + (r() - 0.5) * 4 * DEG;
+        const input = shot({ sport, aim, ballId: ball.id, t, targetPhase, spreadDeg: r() * 6 });
+        const result = resolveShot(input, r, balance);
+        if (!result.hit) continue;
+        hits++;
+        // The last segment starts at the crossing point (through the net, in the goal, on the hole).
+        const atCrossing = result.segments[result.segments.length - 1]!;
+        expect(atCrossing.t0).toBe(result.eventSec);
+        expect(result.cross).toBeCloseTo(atCrossing.z - targetZ(sport, result.eventSec, targetPhase), 9);
+        expect(Math.abs(result.cross)).toBeLessThanOrEqual(def.target.halfWidth);
+      }
+      expect(hits).toBeGreaterThan(20);
+    }
+  });
+
+  it('is about 0 for straight shots at a still hoop with zero spread, from every limb', () => {
+    const b = withStaticHoop();
+    for (const ballId of ['foam', 'regulation', 'medicine']) {
+      for (const offset of [0, -0.2, 0.2, -0.6, 0.6]) {
+        const result = resolveShot(shot({ aim: 0, spreadDeg: 0, ballId, offset }), rng(), b);
+        expect(result.hit).toBe(true);
+        expect(Math.abs(result.cross)).toBeLessThan(0.02);
+        if (offset === 0) expect(result.cross).toBe(0);
+      }
+    }
+  });
+});
+
 describe('solveAim', () => {
   const g = balance.physics.gravity;
 
