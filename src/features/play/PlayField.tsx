@@ -5,7 +5,7 @@
  * by the rig every frame, the aim guide, balls in front of the character, popup words. Ball positions are computed on the UI thread
  * from the segments the engine produced (docs/architecture.md, "The round, live"); React never re-renders per frame.
  * Juice: each shot batch goes through the hit planner (fx/hitPlan.ts) on the JS thread once: the hit streak in firing order, the fire
- * trail, which hits burst and which get a popup word (throttled), the money pill's pop at the hit's time, and a light shake of the
+ * trail, which hits burst and which get a popup word (throttled), the money digits' pop at the hit's time, and a light shake of the
  * whole canvas on a streak milestone (not with Reduce Motion).
  * Drag left or right anywhere on the field to aim: the finger's position over the target plane is the aim point. The round is started
  * by the play button (features/round/RoundControls.tsx), not by the drag.
@@ -158,7 +158,7 @@ export function PlayField({ width, height }: PlayFieldProps) {
       for (const s of batch) size += HEAD + s.segments.length * SEG;
       const packed: number[] = new Array(size);
       let o = 0;
-      // Hits: when and where, for the swish, the burst, the popup word and the pill's pop; the planner decides which get what.
+      // Hits: when and where, for the swish, the burst, the popup word and the money counter's pop; the planner decides which get what.
       const m = def.target.motion;
       const kind = def.target.kind;
       const roundPhase = useGame.getState().round?.targetPhase ?? 0;

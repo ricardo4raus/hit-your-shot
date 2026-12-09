@@ -180,3 +180,11 @@ too tall and the commentator's caption half hidden behind the play button.
 | **The face of a pill never grows** (`Pill` in `src/ui/sticker.tsx`). | On Android a growing face inside the absolutely placed result group stretched the pill to the group's full height; the caption was then laid out below the group, behind the play button. |
 | **The round result's group starts at 42% of the screen width (was 44%), and amounts longer than six characters ("999.99K") use the next money size down.** | The widest amounts did not fit in the space right of the character on a 393-point-wide phone. |
 | **Development only: the store's timers stop when fast refresh replaces `src/store/game.ts`.** | The old store's save loop kept running after an edit and wrote its stale state over the new progress every 5 seconds; on the emulator a long test-panel run was lost on the next start. |
+
+## 2026-12-09, the money box at the left edge (owner asked)
+
+| Decision | Reason and notes |
+| --- | --- |
+| **The money counter sits top left in a box attached to the left edge of the screen** (`src/features/play/TopBar.tsx`), no longer in a floating pill top center. The box has no outline on the left (the screen edge), rounded right corners, the ink outline on the top, right and bottom, and a lip under it. It sits under the status bar, level with the settings button. | Owner decision. A first version hung the box from the top edge (2026-12-08); the owner wanted it on the left side instead. |
+| **The box's face is a darker navy than the cards' tray** (`panelDeep` to 35% darker). | Owner: the white digits must read better. |
+| **On a hit the digits and the banknotes pop, the box stays put.** | A scaling box would come loose from the screen edge. |

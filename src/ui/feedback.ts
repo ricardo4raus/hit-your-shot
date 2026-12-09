@@ -1,16 +1,16 @@
 /**
- * Haptics behind the player's setting, and the money pill's pop (now or at a future hit's time). Never throws. The setting is read
+ * Haptics behind the player's setting, and the money counter's pop (now or at a future hit's time). Never throws. The setting is read
  * through a getter so this file does not import the store.
  */
 import * as Haptics from 'expo-haptics';
 import { makeMutable, withSequence, withTiming } from 'react-native-reanimated';
 
-/** Scale of the money pill; the play field pops it on a hit, the top bar animates with it. */
+/** Scale of the money counter in the top bar; the play field pops it on a hit, the top bar animates with it. */
 export const moneyPulse = makeMutable(1);
 let lastPulseAt = 0;
 const PULSE_MIN_GAP_MS = 110;
 
-/** A hit happened: the money pill pops 1.12 and settles. Throttled, so a flood of hits is one steady pulse. */
+/** A hit happened: the money counter pops 1.12 and settles. Throttled, so a flood of hits is one steady pulse. */
 export function pulseMoney(now: number): void {
   if (now - lastPulseAt < PULSE_MIN_GAP_MS) return;
   lastPulseAt = now;
@@ -21,7 +21,7 @@ export function pulseMoney(now: number): void {
 const scheduled = new Map<number, ReturnType<typeof setTimeout>>();
 
 /**
- * A hit will happen at wall time `atMs` (shots are resolved when fired, the ball lands later): the pill pops then. Throttled like
+ * A hit will happen at wall time `atMs` (shots are resolved when fired, the ball lands later): the money counter pops then. Throttled like
  * pulseMoney, on the hit times, so a flood of future hits schedules one timer per gap, not one per hit, in any arrival order.
  */
 export function pulseMoneyAt(atMs: number): void {

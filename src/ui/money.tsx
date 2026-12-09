@@ -3,7 +3,7 @@
  * then plain bold digits in Nunito. Never display lettering. The icon is two green banknotes, one over the other, both tilted (owner
  * 2026-12-08, replacing the coin): each bill has a face lit from the top, a lighter inner panel and a round seal with the dollar sign, in
  * ink outlines (owner 2026-11-22: no edge or drop under the icon or the digits, it read as a doubled bottom border). One component at four
- * sizes: prices on buttons, the pill, the round's result.
+ * sizes: prices on buttons, the money box, the round's result.
  */
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 

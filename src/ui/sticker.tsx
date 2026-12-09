@@ -217,7 +217,7 @@ export function RoundButton({ onPress, accessibilityLabel, color = colors.blue, 
   );
 }
 
-/** A small 3D pill with an ink outline: the money counter, tags. */
+/** A small 3D pill with an ink outline: the round's result, the shop's balance, the boost timer, tags. */
 export function Pill({ children, color = colors.paper, style }: { children: ReactNode; color?: string; style?: StyleProp<ViewStyle> }) {
   const t = tones(color);
   return (
