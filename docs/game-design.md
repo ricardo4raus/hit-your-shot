@@ -20,15 +20,17 @@ This document has two parts:
 
 ### Genre and pitch
 
-A mobile sports shooter with idle/upgrade progression. A character shoots balls at a target (hole, basket or goal) during short timed rounds. Every hit earns money. The money buys upgrades, so each round goes better than the last.
+A mobile sports shooter with idle/upgrade progression. A character shoots balls at a target (hole, basket or goal) during short timed rounds. Every hit earns money. The balls that go in come out of a portal in a second scene, where the player catches them for a combo bonus (2026-12-09). The money buys upgrades, so each round goes better than the last.
 
 ### Core loop
 
-1. The player starts a round. The character shoots at the target for a short time: **3 seconds** (`shootSeconds` in `balance.json`; 2 and
-   4 to be tested; owner, 2026-12-09). This replaced the 10-second round of 2026-11-15.
-2. Every ball that goes in earns money and flies through the target into a **portal**.
+1. The player presses the play button. The character shoots at the target for **3 seconds** (`shootSeconds` in `balance.json`; 2 and 4
+   to be tested; owner, 2026-12-09). The starting fire rate is raised so that the first round has about 8 to 10 shots (owner,
+   2026-12-09). This replaced the 10-second round of 2026-11-15.
+2. Every ball that goes in earns money and disappears through the target into a **portal**.
 3. The view swooshes through the portal. The scored balls fall out of it, and the player **catches** them with a basket for a combo bonus.
-4. Between rounds the player spends money on upgrades. **Nothing can be bought while a round runs** (owner, 2026-11-15): the round is for shooting, the pause after it is for buying.
+4. Between rounds the player spends money on upgrades. **Nothing can be bought while a round runs** (owner, 2026-11-15), and the catch is
+   part of the round: the round is for playing, the pause after it is for buying.
 5. Repeat. Every round gets better.
 
 ### View (2026-11-16)
@@ -61,37 +63,62 @@ A mobile sports shooter with idle/upgrade progression. A character shoots balls 
 A round has three parts. This replaced the round flow of 2026-11-16 in its middle; the start and the end stay as they were.
 
 1. **Shoot.** The player presses the play button. The upgrade cards slide away and every limb shoots at the basket for `shootSeconds`.
-   With poor accuracy some balls miss and bounce away as before; they are gone. A higher fire rate puts more balls in the air.
-2. **Portal.** The basket is a **portal**: every ball that goes through the hoop disappears into it. When the last ball of the shoot is
-   done (scored, at rest or gone), the camera **swooshes** through the hoop into the other dimension. The swoosh takes under a second.
+   With poor accuracy some balls miss and bounce away as before. A higher fire rate puts more balls in the air.
+2. **Portal.** The basket is a **portal**: every ball that goes through the hoop disappears into it. The swish, the hit flash, the money
+   pop and the hit streak play as before when a ball goes in. The swoosh starts a short beat after the **last scored ball** went in
+   (`catch.portalDelaySec`); missed balls still bouncing then are left behind and not shown again. The camera swooshes through the hoop
+   into the other dimension in under a second. **If no ball scored, there is no portal and no catch**: the round ends after the shoot.
 3. **Catch.** A new scene: the portal is at the top, the player's **catch basket** at the bottom. The scored balls fall out of the portal
-   **in the order they scored**, with the same time gaps between them, so a higher fire rate means a denser rain. The player drags left
-   or right anywhere on the screen to move the basket. When the last ball is caught or dropped, the view swooshes back.
+   in the order they went in (by the moment each went through the hoop, not the moment it was fired), with the gaps between those
+   moments, so a higher fire rate means a denser rain. The first ball comes out `catch.firstDropDelaySec` after the swoosh. When the last
+   ball is caught or dropped, the view swooshes back.
+
+**The catch never lasts longer than `catch.maxSeconds`** (about 4 seconds; owner, 2026-12-09). When the scored balls would take longer,
+all the gaps shrink by the same factor, so many balls fall close together and side by side as a dense rain.
 
 At the end nothing pops up, as before: the cards slide back, and above them, centered, one **play button** starts the next round. Over
 the button stands the money the round made (hits and catch bonuses together), "NEW!" beside it on a best round, and one commentator line
-under it. The first round is started with the same button.
+under it. The first round is started with the same button. Offers and the shop stay hidden until the view is back.
+
+**Leaving the app during a round** (shoot or catch) settles the round at once: every hit so far pays, every ball not caught yet counts
+as dropped (lead decision 2026-12-09).
 
 ### Where a ball falls (2026-12-09)
 
 - Every ball that falls out of the portal **was scored** on the basket just before. Missed shots never reach the other dimension.
 - **Where it went through the hoop decides where it falls**, left to right: a ball that went in dead center falls in the middle; a ball
-  that went in a little left falls a little left; a ball that only just went in at the far right falls at the far right.
-- The engine measures how far from the hoop's center the ball's center crossed the hoop, sideways only (front and back do not count), as a
-  share of the most a scoring ball can be off center. That share, from −1 to +1, is the ball's place across the width the balls fall in.
+  that went in a little left falls a little left; a ball that only just went in at the far right falls at the far right. Left stays left.
+- **How it is measured:** at the moment the ball's center passes down through the hoop, the engine takes the sideways distance between
+  the ball's center and the hoop's center (front and back do not count) and divides it by one fixed number, `catch.crossingHalfWidthM`,
+  the same for every ball, chosen so that a regulation ball scraping in at the rim reads as the edge. The result is clamped to −1 to +1.
+- That number, from −1 to +1, places the ball across the **fall width**: −1 and +1 sit a little inside the screen edges so the basket can
+  reach every ball.
 - So accuracy pays twice: more balls go in, and they fall closer to the middle, where they are easier to catch.
-- When very many balls score (many limbs, a high fire rate), at most `maxFallingBalls` are in the air in the other dimension at once; the
-  rest wait in the portal and come out in their order as soon as there is room. The basket can catch several balls at the same time.
+
+### The catch basket (2026-12-09)
+
+- The basket starts in the middle at every catch and moves only sideways.
+- It follows the finger's sideways position directly, wherever the finger is on the screen, with no speed limit.
+- All balls fall at the same speed, whatever their type: `catch.fallSec` from the portal to the basket.
+- A ball is **caught** when its center is inside the basket's opening (`catch.basketWidth`) as it reaches the basket's rim. Otherwise it
+  **drops** past. The basket can catch several balls at the same moment; they count in their order.
+- Numbers in `balance.json` under `catch`; first values are set with screenshots and tuned on the phone.
 
 ### Combos (2026-12-09)
 
-- Every ball has its place in the order. Catches in a row form a **streak**. A ball that drops past the basket **ends the streak**; the
-  next catch starts a new one.
-- **Money:** a scored ball pays as before, when it goes in. A **caught** ball pays a **catch bonus** on top: its own value times the
-  **combo multiplier** of the streak. The multiplier grows with the streak in steps (for example ×1, ×1.5, ×2 and so on) up to a cap.
+- The word for the catch is **combo**. The **streak** stays what it is on the court: hits in a row with the fire trail and "ON FIRE!".
+- Every ball has its place in the order. Catches in a row build the **combo**. A ball that drops **ends the combo**; the next catch
+  starts a new one at 1.
+- **Money:** a scored ball pays as before, when it goes in. A **caught** ball pays a **catch bonus** on top, at the moment it is caught:
+  the money its hit paid (which already includes the income card, the mastery bonus and the ad boost) times the **combo multiplier** for
+  the combo count including this catch. The multiplier grows with the count in steps (for example ×1, ×1.5, ×2 and so on) up to a cap.
   The steps and the cap live in `balance.json` and are tuned with the simulator.
 - Catching is an upside, never a gate: a player who catches nothing still earns every hit, as before.
-- A streak lives within one round; every round starts at zero.
+- A combo lives within one round; every round starts at zero.
+- **What counts the bonuses:** the round's money, the best round and "NEW!", and the best-round Trophies include them. The "about $X per
+  round" line in the shop and the offline earnings count the hits only, because nobody catches there.
+- **The best round starts over** with the portal round: a best from the old 10-second rounds is out of reach for a long time. Trophies
+  already earned stay, and no best-round milestone pays twice.
 
 ### Upgrades
 
