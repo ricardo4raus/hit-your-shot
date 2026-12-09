@@ -4,7 +4,8 @@
  * so everything else stands in the empty court right of the character and never covers it: after a round the money it made (the money icon
  * and big Nunito digits in a pill, owner 2026-11-19: no display lettering for money), "NEW BEST!" hanging crooked on the pill's corner on
  * a best round (this screen's one odd choice), and the commentator's line as a small two-line caption under it, the way a broadcast
- * shows commentary. Before the first round a hand slides left and right over the same spot with "DRAG TO AIM". Ad offers are not here:
+ * shows commentary. Before the first round a hand slides left and right over the same spot with "DRAG TO AIM"; in the portal round
+ * (balance.catch.enabled, no aiming) that hint moves into the catch scene as "DRAG TO CATCH" (features/catch/CatchScene.tsx). Ad offers are not here:
  * they pop in on the left (features/offers/OfferStack.tsx, owner 2026-11-22). Everything fades and rises in 280 ms with ease-out; Reduce Motion fades only and holds the hand still.
  * Touches outside the buttons fall through to the play field so the player can keep aiming.
  */
@@ -23,7 +24,7 @@ import Animated, {
 
 import { strings } from '@/content/strings';
 import { formatAmount } from '@/engine';
-import { useGame } from '@/store/game';
+import { balance, useGame } from '@/store/game';
 import { AppText, HandGlyph, Money, OutlinedText, Pill, StickerButton, border, colors, motion, space, vgrad } from '@/ui';
 
 export interface RoundControlsProps {
@@ -75,7 +76,7 @@ function ControlsBody({ bottom }: RoundControlsProps) {
   const play = () => {
     useGame.getState().actions.startRound();
   };
-  const showHint = !result && roundsPlayed === 0;
+  const showHint = !balance.catch.enabled && !result && roundsPlayed === 0;
 
   return (
     <View style={[styles.wrap, { bottom: bottom - SINK }]} pointerEvents="box-none">
