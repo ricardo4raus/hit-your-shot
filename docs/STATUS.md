@@ -48,6 +48,14 @@ Where the project stands and what comes next. Updated 2026-12-09.
 
 ## Not yet done
 
+- **The portal round (owner, 2026-12-09; `docs/game-design.md`):** a still basket, a 3-second shoot without aiming, the basket as
+  a portal, a catch scene with combos. Not built yet. Proposed order, one pull request each:
+  1. Engine: a still target, the sideways crossing point in the shot result, a catch module (drop schedule, streak, bonus) with tests.
+  2. Store: round phases shoot, portal, catch, settle; the catch input.
+  3. Simulator: a bot that catches a share of the balls; balance tuned for the 3-second shoot.
+  4. Play field: the portal look, the swoosh, the catch scene and its basket, no aim drag; screenshots.
+  5. Test panel, architecture and dev notes.
+- Open for the owner: upgrades for the catch (`docs/open-decisions.md` item 20).
 - **Phone test of the visual overhaul**: frame rate in Expo Go with the arena, the crowd and the hit effects; how the synthesized
   sounds sound; whether the first sound lags while the players load; the banknote money icon, the money box at the left edge and
   the round result layout on the iPhone
