@@ -8,7 +8,7 @@
  * Above the cards, while the boost runs, a small navy pill counts the time down; it stays during rounds, the cards do not (an ad in the
  * middle of a round would eat it). Cards slide in with a little overshoot and slide out to the left; Reduce Motion fades them.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -40,7 +40,8 @@ export function OfferStack({ top }: OfferStackProps) {
   const playing = useGame((s) => s.phase === 'playing');
   const covered = useGame((s) => s.offline !== null);
   const offers = useGame((s) => s.offers);
-  const showCards = !playing && !covered;
+  const swoosh = useSwooshBack(playing);
+  const showCards = !playing && !covered && !swoosh;
   return (
     <View style={[styles.stack, { top }]} pointerEvents="box-none">
       <BoostTimer />
@@ -182,3 +183,24 @@ const styles = StyleSheet.create({
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: 'rgba(20, 24, 34, 0.35)' },
   bar: { height: 4, backgroundColor: colors.cash },
 });
+
+/**
+ * True while the view swooshes back from the catch scene after a round (portal round, 2026-12-09): offers wait until the court is back
+ * (docs/game-design.md "Round flow").
+ */
+function useSwooshBack(playing: boolean): boolean {
+  const caught = useGame((s) => s.phase === 'result' && (s.result?.hits ?? 0) > 0 && balance.catch.enabled);
+  const [waiting, setWaiting] = useState(false);
+  const wasPlaying = useRef(playing);
+  useEffect(() => {
+    const ended = wasPlaying.current && !playing;
+    wasPlaying.current = playing;
+    if (ended && caught) setWaiting(true);
+  }, [playing, caught]);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setWaiting(false), balance.catch.swooshSec * 1000);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return waiting;
+}
