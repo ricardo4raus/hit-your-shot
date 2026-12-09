@@ -8,7 +8,7 @@
  *     npx tsx tools/screenshot.ts --skip-export   reuse the last dist/ export
  *     npx tsx tools/screenshot.ts --chrome "C:/path/to/chrome.exe"
  *     npx tsx tools/screenshot.ts --dist dist-a --out shots-a --port 8801   parallel runs (one per agent) must not share these
- *     npx tsx tools/screenshot.ts --catch      the portal round: needs "enabled": true in balance.json's catch block (never committed)
+ *     npx tsx tools/screenshot.ts --catch      the portal round (the catch is on in balance.json)
  *
  * Nothing here is part of the app. The export goes to dist/ (ignored), CanvasKit is copied into public/ (ignored).
  */
@@ -162,9 +162,9 @@ type Page = Awaited<ReturnType<Awaited<ReturnType<typeof puppeteer.launch>>['new
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * The portal round (`--catch`; needs "enabled": true in the catch block of balance/balance.json for the export, never committed): the
- * portal hoop, a strip of frames through the swoosh with the finger sweeping the basket, the first catch's hint, the result; then again
- * with a save of eight arms and high upgrades for a dense rain. Times come from balance.json; the portal opens a little after the shoot.
+ * The portal round (`--catch`; the catch is on in balance/balance.json since 2026-12-09): the portal hoop, a strip of frames through
+ * the swoosh with the finger sweeping the basket, the first catch's hint, the result; then again with a save of eight arms and high
+ * upgrades for a dense rain. Times come from balance.json; the portal opens a little after the shoot.
  */
 async function catchRounds(page: Page): Promise<void> {
   const bal = JSON.parse(readFileSync(join(root, 'balance/balance.json'), 'utf8')) as {
@@ -178,7 +178,7 @@ async function catchRounds(page: Page): Promise<void> {
       firstDropDelaySec: number;
     };
   };
-  if (!bal.catch.enabled) throw new Error('--catch needs "enabled": true in the catch block of balance/balance.json');
+  if (!bal.catch.enabled) throw new Error('--catch needs the catch on ("enabled": true in the catch block of balance/balance.json)');
   const shootMs = bal.shootSeconds * 1000;
   const catchMs = (bal.catch.firstDropDelaySec + bal.catch.maxSeconds + bal.catch.fallSec + 1.5) * 1000;
   let fingerX = WIDTH / 2;

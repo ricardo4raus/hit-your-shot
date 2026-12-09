@@ -133,8 +133,8 @@ is not in the default place, `--skip-export` to reuse the last `dist/`.
 
 `--catch` takes the portal round instead (2026-12-09): the portal hoop, a strip of frames through the swoosh, the first catch with its
 hint, the rain with the pointer sweeping the basket, the result, then a seeded save with eight arms for a dense rain (`c02-*`, `c03-*`).
-It needs `"enabled": true` in the `catch` block of `balance/balance.json` for the export; that change is for the local run only and is
-never committed while the catch is off. A 3-second `shootSeconds` and a still target make the frames match the portal round's rules.
+The catch is on in `balance/balance.json` (`"enabled": true` in the `catch` block, with a 3-second `shootSeconds` and a still target), so
+no local change is needed; the tool stops with a message if the catch is ever switched off again.
 
 The web build is the real app: Skia draws through CanvasKit (the `.wasm` is copied into `public/`, ignored), the save uses
 `localStorage` (`src/services/stringStore.web.ts`), haptics and audio are no-ops. It exists for looking, not for shipping; the phone is
