@@ -76,7 +76,7 @@ A round has three parts. This replaced the round flow of 2026-11-16 in its middl
 
 **The drops never spread over more than `catch.maxSeconds`** (about 4 seconds from the first ball out of the portal to the last; owner,
 2026-12-09). When the scored balls would take longer, all the gaps shrink by the same factor, so many balls fall close together and side
-by side as a dense rain. The whole catch is then at most `catch.firstDropDelaySec` + `catch.maxSeconds` + `catch.fallSec`.
+by side as a dense rain. The whole catch is then at most `catch.firstDropDelaySec` + `catch.maxSeconds` + `catch.fallSec` + `catch.endPauseSec`.
 
 At the end nothing pops up, as before: the cards slide back, and above them, centered, one **play button** starts the next round. Over
 the button stands the money the round made (hits and catch bonuses together), "NEW!" beside it on a best round, and one commentator line
@@ -107,7 +107,7 @@ no ball drops and no swoosh plays while the player cannot see it. The shoot keep
 - The basket starts in the middle at every catch and moves only sideways.
 - It follows the finger's sideways position directly, wherever the finger is on the screen, with no speed limit.
 - All balls fall at the same speed, whatever their type: `catch.fallSec` from the portal to the basket.
-- A ball is **caught** when its center is inside the basket's opening (`catch.basketWidth`) as it reaches the basket's rim. Otherwise it
+- A ball is **caught** when its center is inside the basket's opening (`catch.basketHalfWidth` to each side, in lanes) as it reaches the basket's rim. Otherwise it
   **drops** past. The basket can catch several balls at the same moment; they count in their order.
 - Numbers in `balance.json` under `catch`; first values are set with screenshots and tuned on the phone.
 
