@@ -103,6 +103,12 @@ AI agents use the same tool: start the emulator, drive it with `adb shell input 
 the 1179 x 2556 screen, three per point) and look with `--shot`. When `adb` reports `emulator-5562 offline` or "more than one device",
 another program listens on an emulator port (on the lead's PC an audio driver daemon); pass `-s emulator-5554`.
 
+When `--shot` saves a black picture (a PNG of about 18 KB) or Expo Go shows "isn't responding", the emulator's graphics card drawing
+has stopped (seen while the PC's screen was locked). Close the emulator (`adb -s emulator-5554 emu kill`) and start it with software
+drawing: `emulator -avd HYS_iPhone -gpu swiftshader_indirect -no-snapshot-load` (in the SDK's `emulator` folder), then `npm run pc`.
+Software drawing takes about 150 ms a frame, so the game is slow there and its frame rate says nothing; the timers wait on the UI thread,
+so a round can start seconds late.
+
 ## Test panel
 
 Development builds (Expo Go, the emulator, `npm run pc -- --web`) show a **Test panel** at the bottom of Settings. Store builds never

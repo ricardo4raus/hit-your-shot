@@ -55,7 +55,9 @@ Where the project stands and what comes next. Updated 2026-12-09.
 
 - **Phone test of the portal round** (built 2026-12-09, checked only in the web build and the tests): frame rate in Expo Go during
   the swoosh and a dense rain (the test panel's FPS meter shows it), dragging the catch basket with a real finger, the sounds, the first
-  round (about 10 shots, about 6 hits).
+  round (about 10 shots, about 6 hits). On the Android emulator (2026-12-09) the whole round runs: shoot, portal, swoosh, catch with a
+  drag, result. That check found rounds with no shots at all when the first tick came after the 3 s shoot (the timers wait on the UI
+  thread); fixed, a late tick now fires the shots that were due.
 - Portal round follow-ups: a catch sound of its own needs a playback rate in the audio service (a catch plays the hit sound now); the
   "NEW BEST!" tag can be cut off at the right edge with large amounts; dense rain from an accurate player stacks in one column; the
   longest quiet stretch in hour 1 is 8.4 min (target under 8); `catch.crossingHalfWidthM` is one number for every sport, football's wide
