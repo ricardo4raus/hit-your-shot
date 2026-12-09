@@ -449,7 +449,7 @@ export const useGame = create<GameStore>((set, get) => {
         // A backlog over the per-tick cap takes more ticks: the shoot ends on the first late tick that fires fewer.
         const late = fireDue(state, round, lastShotTime(round.seconds), () => (balance.catch.enabled ? 0 : aim), true).round;
         flushShots();
-        if (late !== round) set({ round: late, roundMoney: late.money });
+        set({ round: late, roundMoney: late.money, secondsLeft: 0 });
         if (late.shots - round.shots >= balance.physics.maxShotsPerTick) return;
         afterShoot(late);
         return;

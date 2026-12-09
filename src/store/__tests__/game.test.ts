@@ -236,6 +236,7 @@ describe('catch on', () => {
     advance(TICK_MS);
     expect(store().stage).toBe('shoot');
     expect(store().round!.shots).toBe(balance.physics.maxShotsPerTick);
+    expect(store().secondsLeft).toBe(0);
     advanceUntil(() => store().stage !== 'shoot', 2000);
     const r = store().round!;
     expect(store().stage).toBe('portal');
