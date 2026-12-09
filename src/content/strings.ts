@@ -24,6 +24,13 @@ export const strings = {
     playButton: 'PLAY',
     playAgainButton: 'PLAY AGAIN',
   },
+  /** The catch scene of the portal round (docs/design-rules.md section 9.1). */
+  catch: {
+    /** The first catch's hint, in place of "DRAG TO AIM". */
+    dragToCatch: 'DRAG TO CATCH',
+    /** The popup word when the combo multiplier steps up. */
+    comboStep: (mult: number) => `COMBO ×${mult}`,
+  },
   /** Rewarded-ad offers on the left (owner 2026-11-22) and the boost timer above them. */
   offers: {
     /** The ×2 on the offer's badge and on the timer. */
