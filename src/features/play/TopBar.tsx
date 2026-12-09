@@ -4,6 +4,8 @@
  * rounded right end holds the green banknotes and the white Nunito digits on a dark navy face, darker than the cards' tray so the digits
  * read on any sky. It sits under the status bar, level with the settings button. The digits are tabular in a fixed minimum width so they
  * do not jump while the money counts; the digits and the banknotes pop on a hit (ui/feedback.ts), the box stays put.
+ * In the portal round the settings button is hidden from the end of the shoot until the round's result (the portal and the catch,
+ * design rules section 9.1): the drag catches balls across the whole screen, and a stray tap must not leave the catch.
  */
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -30,6 +32,7 @@ export const TOP_BAR_HEIGHT = space.sm + touch.min;
 export function TopBar() {
   const money = useGame(selectMoney);
   const router = useRouter();
+  const inCatch = useGame((s) => s.phase === 'playing' && s.stage !== 'shoot');
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: moneyPulse.value }] }));
   return (
     <View style={styles.row} pointerEvents="box-none">
@@ -40,9 +43,11 @@ export function TopBar() {
           </Animated.View>
         </View>
       </View>
-      <RoundButton accessibilityLabel={strings.settings.title} color={colors.blue} onPress={() => router.push('/settings')}>
-        <GearGlyph size={22} color={colors.paper} />
-      </RoundButton>
+      {inCatch ? null : (
+        <RoundButton accessibilityLabel={strings.settings.title} color={colors.blue} onPress={() => router.push('/settings')}>
+          <GearGlyph size={22} color={colors.paper} />
+        </RoundButton>
+      )}
     </View>
   );
 }

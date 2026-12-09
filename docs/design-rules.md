@@ -163,7 +163,8 @@ The portal round's second scene (`docs/game-design.md` "Round flow"). Built in `
   where it crossed instead of dropping through the net. The swish, the flash, the sparks, the word and the money pop stay.
 - **Layout.** The portal is the top of the screen: a wide orange rim seen from below, the same green swirl inside, as wide as the fall
   width, just under the money box. The catch basket stands at the bottom on a strip of the court's wood. Between them is open air for the
-  rain. The money box and the settings button stay; nothing else is on screen (no timer, no score, no cards).
+  rain. The money box stays; nothing else is on screen (no timer, no score, no cards). The settings button is hidden from the end of
+  the shoot until the round's result (lead 2026-12-09): the drag uses the whole screen, and a stray tap must not leave the catch.
 - **The other dimension** is a deep green room (green, because the orange ball pops on it and no other screen uses it), lit only by the
   portal: a warm cone of light falls from the ring to the floor, the corners fall off into a dark vignette. Every shape keeps the ink
   outline and three tones. **The odd choice:** the court's painted key and three-point arc hang on the back wall, crooked, as if they fell
