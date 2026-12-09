@@ -113,12 +113,13 @@ export function PlayField({ width, height }: PlayFieldProps) {
   }, [scheduleKey]);
 
   // Shared values the UI thread reads every frame. The court's clock (ms) ticks only while the court is on screen: every court layer
-  // reads it, so none of them does per-frame work while the catch scene covers the court.
+  // reads it, so none of them does per-frame work while the catch scene covers the court. It adds up the frame steps instead of reading
+  // the time since the loop started: stopping the loop for a catch resets that, and the swirl and the hole would jump back.
   const clock = useSharedValue(0);
   const onCourtFrame = useCallback(
     (info: FrameInfo) => {
       'worklet';
-      clock.value = info.timeSinceFirstFrame;
+      clock.value += info.timeSincePreviousFrame ?? 0;
     },
     [clock],
   );
