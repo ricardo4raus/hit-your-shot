@@ -176,10 +176,44 @@ describe('catch off', () => {
     expect(sport().lastRoundMoney).toBe(s.round!.money);
     expect(sport().roundsPlayed).toBe(1);
   });
+
+  it('a first tick after the shoot pays the shots that were due', () => {
+    const before = sport().money;
+    actions().startRound();
+    jest.setSystemTime(Date.now() + balance.shootSeconds * 1000 + 500);
+    advance(TICK_MS);
+    const s = store();
+    expect(s.phase).toBe('result');
+    expect(s.result!.shots).toBeGreaterThan(0);
+    expect(s.result!.hits).toBeGreaterThan(0);
+    expect(sport().money).toBeCloseTo(before + s.round!.money, 9);
+  });
 });
 
 describe('catch on', () => {
   beforeEach(catchOn);
+
+  it('a first tick after the shoot has ended still fires every shot due before the end', () => {
+    // A normal round, for the number of shots the schedule holds.
+    actions().startRound();
+    advanceUntil(() => store().stage !== 'shoot');
+    const normal = store().round!;
+    expect(normal.shots).toBeGreaterThan(0);
+    actions().resetGame();
+    sharpshooter();
+    // The UI thread stalls: the timers fire for the first time well after the shoot (a 3 s stall seen on a slow Android emulator).
+    actions().startRound();
+    jest.setSystemTime(Date.now() + balance.shootSeconds * 1000 + 500);
+    advance(TICK_MS);
+    const s = store();
+    expect(s.stage).toBe('portal');
+    expect(s.round!.shots).toBe(normal.shots);
+    expect(s.round!.hits).toBeGreaterThan(0);
+    expect(s.roundMoney).toBe(s.round!.money);
+    // The late shots reach the catch: one drop per hit.
+    advanceUntil(() => store().stage === 'catch');
+    expect(store().catchPlan!.drops).toHaveLength(store().round!.hits);
+  });
 
   it('runs shoot → portal → catch, with one drop per hit', () => {
     actions().startRound();

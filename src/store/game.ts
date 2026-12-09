@@ -86,6 +86,11 @@ const CATCH_HAPTIC_MIN_GAP_MS = 90;
 const SAVE_EVERY_MS = 5000;
 const HIT_HAPTIC_MIN_GAP_MS = 120;
 const TWO_PI = 2 * Math.PI;
+
+/** The round time just before `end`: every shot scheduled before the end is due at it (E.dueShots fires only while t < end). */
+function lastShotTime(end: number): number {
+  return end - Math.max(Number.EPSILON, end * Number.EPSILON * 2);
+}
 /** Owner decision 2026-11-15: the round is for shooting, the pause after it is for buying. */
 const BETWEEN_ROUNDS_ONLY: ActionStatus = { ok: false, error: 'between_rounds_only' };
 
@@ -439,8 +444,12 @@ export const useGame = create<GameStore>((set, get) => {
       }
       const t = (now - round.startedAt) / 1000;
       if (t >= round.seconds) {
+        // A late tick (the timers wait on the UI thread, which can stall for seconds on a slow device) still fires every shot that was
+        // due before the end: without this a round whose first tick came after the shoot had no shots at all.
+        const late = fireDue(state, round, lastShotTime(round.seconds), () => (balance.catch.enabled ? 0 : aim), true).round;
         flushShots();
-        afterShoot(round);
+        if (late !== round) set({ round: late, roundMoney: late.money });
+        afterShoot(late);
         return;
       }
       const fired = fireDue(state, round, t, () => (balance.catch.enabled ? 0 : aim), true);
