@@ -146,7 +146,15 @@ describe('setup', () => {
   });
 });
 
-describe('catch off (default balance)', () => {
+describe('catch off', () => {
+  const enabled = balance.catch.enabled;
+  beforeEach(() => {
+    balance.catch.enabled = false;
+  });
+  afterEach(() => {
+    balance.catch.enabled = enabled;
+  });
+
   it('ends the round after the shoot with no bonus and pays the hits', () => {
     expect(balance.catch.enabled).toBe(false);
     const before = sport().money;
@@ -448,7 +456,7 @@ describe('inactive', () => {
     appState('inactive');
     expect(store().catchClock).toEqual({ startMs, pausedAt: pauseAt });
     const frozen = catchTime();
-    const pauseMs = (plan.endsAt + 10) * 1000;
+    const pauseMs = Math.round((plan.endsAt + 10) * 1000);
     advance(pauseMs);
     expect(store().phase).toBe('playing');
     expect(store().stage).toBe('catch');
@@ -470,7 +478,7 @@ describe('inactive', () => {
   it('during the shoot lets the shoot run; the portal waits and its pause delays the opening', () => {
     actions().startRound();
     const startedAt = store().round!.startedAt;
-    advance(5000);
+    advance(Math.round((balance.shootSeconds * 1000) / 2));
     appState('inactive');
     expect(store().stage).toBe('shoot');
     const shotsAtPause = store().round!.shots;

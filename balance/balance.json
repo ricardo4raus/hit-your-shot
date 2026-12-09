@@ -1,10 +1,10 @@
 {
   "_comment": "Every game number. Keys starting with _ are comments. Read through src/engine/balance.ts only.",
-  "_shootSeconds": "Seconds the character shoots per round (owner 2026-12-09: about 3 in the portal round; stays 10 until the balance is retuned).",
-  "shootSeconds": 10,
+  "_shootSeconds": "Seconds the character shoots per round (owner 2026-12-09: about 3 in the portal round; 2 and 4 to be tested).",
+  "shootSeconds": 3,
   "catch": {
     "_comment": "The portal round's catch scene (docs/game-design.md 2026-12-09). enabled false = the round ends after the shoot as before. Times in seconds. Lanes run from -1 (far left of the fall width) to +1 (far right). combo: the multiplier for a combo count from 'from' upward; the last step is the cap.",
-    "enabled": false,
+    "enabled": true,
     "portalDelaySec": 0.35,
     "swooshSec": 0.6,
     "firstDropDelaySec": 0.9,
@@ -42,7 +42,7 @@
     "fireRate": {
       "baseCost": 12,
       "costGrowth": 1.3,
-      "baseShotsPerSec": 1.4,
+      "baseShotsPerSec": 2.3,
       "perLevel": 0.08
     },
     "income": {
@@ -121,7 +121,7 @@
       },
       "ballRadius": 0.1,
       "target": {
-        "_comment": "Seen from behind the character. center.x is depth, the hoop slides sideways (z) by amplitude on a sine of periodSec. Hoop radius 0.32 m and ball radius 0.10 m (owner, third phone test 2026-11-16: the real proportions were too hard to hit on a phone).",
+        "_comment": "Seen from behind the character. center.x is depth, the hoop stands still (amplitude 0, owner 2026-12-09: the portal round; it slid sideways before). Hoop radius 0.32 m and ball radius 0.10 m (owner, third phone test 2026-11-16: the real proportions were too hard to hit on a phone).",
         "kind": "hoop",
         "center": {
           "x": 6.5,
@@ -130,7 +130,7 @@
         "halfWidth": 0.32,
         "motion": {
           "axis": "z",
-          "amplitude": 1.0,
+          "amplitude": 0,
           "periodSec": 5.5
         },
         "backboard": {
@@ -186,7 +186,7 @@
     "football": {
       "name": "Football",
       "limb": "foot",
-      "unlockTrophies": 22,
+      "unlockTrophies": 20,
       "field": {
         "_comment": "length = depth from the back wall (behind the character) to the far wall; halfSpan = side walls at z = ±halfSpan; origin = shot origin (x depth, y chest height), z = 0.",
         "length": 12,
