@@ -1,10 +1,12 @@
 /**
  * Test panel helpers (development builds only; docs/dev-notes.md "Test panel"). The simulator's bot (tools/sim/core.ts) plays through the
  * real store: rounds go through `devPlayRoundNow` (the live round's rules, offers and save, without the clock or the animation) and every
- * purchase through the same store actions the buttons call. Sound and haptics stay off while it runs.
+ * purchase through the same store actions the buttons call. In the portal round the bot catches like the simulator's average catcher
+ * (tools/sim/catcher.ts). Sound and haptics stay off while it runs.
  */
+import { catcherFor } from '../../tools/sim/catcher';
 import { botAim, spend } from '../../tools/sim/core';
-import { createRng, type GameState, type RoundState } from '@/engine';
+import { createRng, type CatchPlan, type GameState, type RoundState } from '@/engine';
 import { services } from '@/services';
 import { balance, useGame, type ActionStatus } from '@/store/game';
 import { setHapticsGetter } from '@/ui/feedback';
@@ -19,10 +21,13 @@ export const MAX_AUTOPLAY_ROUNDS = 1000;
 
 const aimRng = createRng(Date.now() >>> 0);
 const aimAt = (state: GameState, round: RoundState, t: number) => botAim(state, balance, round.targetPhase, t, SKILL_DEG, aimRng);
+/** The simulator's average catcher; its slips come from its own rng. */
+const averageCatcher = catcherFor('average', createRng((Date.now() >>> 0) ^ 0x9e3779b9));
+const botCatch = (plan: CatchPlan) => averageCatcher(plan, balance);
 
-/** One round at once with the bot's aim. */
+/** One round at once with the bot's aim and, in the portal round, its catch. */
 export function instantRound(): ActionStatus {
-  return useGame.getState().actions.devPlayRoundNow(aimAt);
+  return useGame.getState().actions.devPlayRoundNow(aimAt, botCatch);
 }
 
 /** The bot's purchases after a round, made through the store's actions. Returns how many went through. */

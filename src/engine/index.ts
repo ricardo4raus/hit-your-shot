@@ -19,3 +19,4 @@ export * from './estimate';
 export * from './offline';
 export * from './save';
 export * from './ads';
+export * from './catch';

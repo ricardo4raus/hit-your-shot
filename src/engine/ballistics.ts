@@ -36,6 +36,8 @@
  *        `hitLingerSec` with a short falling segment (hoop: straight down through the net; hole: stop; goal: stop in the net).
  *     5. Rest: on the floor with speed < restSpeed → the ball stops; endSec = t + restLingerSec. Also stop at maxFlightSec.
  *     6. value = input.valueIfHit on a hit, 0 otherwise. The result's `limb` is filled by the caller (round.ts), set it to 0 here.
+ *     7. cross = the ball center's sideways offset from the target center at the sensor crossing (hoop and hole: from the target's z at
+ *        that moment; goal: from z = 0), 0 on a miss. The portal round's catch drops the ball at that lane (catch.ts, 2026-12-09).
  * - Segments must be contiguous: segments[i].t1 === segments[i+1].t0, first t0 === input.t, last t1 === endSec.
  * - `positionAt(segments, t, out)`: writes the position into `out`, returns false when t is before the first or at/after the last segment.
  *   Worklet-safe: plain loops and arithmetic, no closures over module state, no allocation. The UI runs this per ball per frame.
@@ -284,6 +286,7 @@ export function resolveShot(input: ShotInput, rng: Rng, balance: Balance): ShotR
   let hit = false;
   let done = false;
   let eventSec = tStart;
+  let cross = 0;
   let endSec = tStart;
 
   for (let k = 1; k <= maxSteps; k++) {
@@ -328,6 +331,7 @@ export function resolveShot(input: ShotInput, rng: Rng, balance: Balance): ShotR
           if (vyDrop < vyCross) vyDrop = vyCross;
           segments.push({ t0: tc, t1: endSec, x: xc, y: yc, z: zc, vx: 0, vy: vyDrop, vz: 0, gy: -g });
           eventSec = tc;
+          cross = ddz;
           hit = true;
           done = true;
           break;
@@ -352,6 +356,7 @@ export function resolveShot(input: ShotInput, rng: Rng, balance: Balance): ShotR
             endSec = tc + physics.hitLingerSec;
             segments.push({ t0: tc, t1: endSec, x: xc, y: yc, z: zc, vx: 0, vy: 0, vz: 0, gy: 0 });
             eventSec = tc;
+            cross = zc;
             hit = true;
             done = true;
             break;
@@ -378,6 +383,7 @@ export function resolveShot(input: ShotInput, rng: Rng, balance: Balance): ShotR
         endSec = tc + physics.hitLingerSec;
         segments.push({ t0: tc, t1: endSec, x: xc, y: r, z: zc, vx: 0, vy: 0, vz: 0, gy: 0 });
         eventSec = tc;
+        cross = ddz;
         hit = true;
         done = true;
         break;
@@ -571,6 +577,7 @@ export function resolveShot(input: ShotInput, rng: Rng, balance: Balance): ShotR
     radius: r,
     ballId: ball.id,
     limb: 0,
+    cross,
   };
 }
 

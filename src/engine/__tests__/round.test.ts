@@ -25,8 +25,8 @@ function roundFor(state: GameState, overrides: Partial<RoundState> = {}): RoundS
   return { ...createRound(state, balance, T0, rng()), ...overrides };
 }
 
-function result(hit: boolean, value: number, limb = 0): ShotResult {
-  return { hit, value: hit ? value : 0, segments: [], endSec: 1, eventSec: 1, radius: 0.1, ballId: foam.id, limb };
+function result(hit: boolean, value: number, limb = 0, eventSec = 1): ShotResult {
+  return { hit, value: hit ? value : 0, segments: [], endSec: eventSec, eventSec, radius: 0.1, ballId: foam.id, limb, cross: 0 };
 }
 
 describe('createRound', () => {
@@ -35,7 +35,7 @@ describe('createRound', () => {
     const round = createRound(state, balance, T0, rng());
     expect(round.sport).toBe('basketball');
     expect(round.startedAt).toBe(T0);
-    expect(round.seconds).toBe(balance.roundSeconds);
+    expect(round.seconds).toBe(balance.shootSeconds);
     expect(round.shots).toBe(0);
     expect(round.hits).toBe(0);
     expect(round.money).toBe(0);
@@ -232,7 +232,7 @@ describe('dueShots', () => {
 });
 
 function round_end(): number {
-  return balance.roundSeconds;
+  return balance.shootSeconds;
 }
 
 describe('hitValue', () => {
@@ -309,6 +309,18 @@ describe('recordShot', () => {
     expect([round.shots, round.hits, round.money]).toEqual([0, 0, 0]);
     expect(c.nextFireAt).toBe(round.nextFireAt);
   });
+
+  it('keeps lastHitSec at the latest hit, whatever the order the results come in, and ignores misses', () => {
+    const round = roundFor(makeState());
+    expect(round.lastHitSec).toBe(0);
+    const a = recordShot(round, result(true, 1, 0, 1.2));
+    const b = recordShot(a, result(false, 1, 0, 5));
+    const c = recordShot(b, result(true, 1, 0, 2.7));
+    // A ball fired later can go in earlier (a rattle on the rim delays the other one).
+    const d = recordShot(c, result(true, 1, 0, 0.8));
+    expect([a.lastHitSec, b.lastHitSec, c.lastHitSec, d.lastHitSec]).toEqual([1.2, 1.2, 2.7, 2.7]);
+    expect(round.lastHitSec).toBe(0);
+  });
 });
 
 describe('settleRound', () => {
@@ -347,7 +359,7 @@ describe('settleRound', () => {
     expect(sport.lastRoundMoney).toBe(33.5);
     expect(res.state.ads).toEqual(state.ads);
     expect(res.events).toEqual([
-      { type: 'roundEnded', sport: 'basketball', money: 33.5, shots: 9, hits: 4, newBest: true },
+      { type: 'roundEnded', sport: 'basketball', money: 33.5, bonus: 0, bestCombo: 0, shots: 9, hits: 4, newBest: true },
       { type: 'newBest', sport: 'basketball', money: 33.5 },
     ]);
     // The input state is untouched.
@@ -359,7 +371,7 @@ describe('settleRound', () => {
     const res = settleRound(state, balance, played(state, 5, 5, 20));
     expect(res.ok).toBe(true);
     expect(res.state.sports.basketball.bestRound).toBe(20);
-    expect(res.events).toEqual([{ type: 'roundEnded', sport: 'basketball', money: 20, shots: 5, hits: 5, newBest: false }]);
+    expect(res.events).toEqual([{ type: 'roundEnded', sport: 'basketball', money: 20, bonus: 0, bestCombo: 0, shots: 5, hits: 5, newBest: false }]);
   });
 
   it('settles the round\'s sport even when the state looks at another sport', () => {
@@ -402,6 +414,53 @@ describe('settleRound', () => {
     const doubled = settleRound(state, balance, recordShot(doubledRound, result(true, doubledValue)));
     expect(doubled.state.sports.basketball.money).toBeCloseTo(plain.state.sports.basketball.money * balance.ads.boostMult, 12);
     expect(plain.state.sports.basketball.money).toBe(foam.value);
+  });
+
+  describe('with the catch (portal round)', () => {
+    const before = () => makeStateWith('basketball', { money: 10, lifetimeMoney: 100, bestRound: 25, lastRoundMoney: 15 });
+
+    it('pays hits and bonus together, keeps the hit money as the offline basis and reports the catch', () => {
+      const state = before();
+      const res = settleRound(state, balance, played(state, 8, 6, 20), { bonus: 10, bestCombo: 4, complete: true });
+      expect(res.ok).toBe(true);
+      const sport = res.state.sports.basketball;
+      expect(sport.money).toBe(40);
+      expect(sport.lifetimeMoney).toBe(130);
+      expect(sport.lastRoundMoney).toBe(20);
+      // The hits alone (20) are below the best (25); hits and bonus together (30) beat it.
+      expect(sport.bestRound).toBe(30);
+      expect(res.events.slice(0, 2)).toEqual([
+        { type: 'roundEnded', sport: 'basketball', money: 30, bonus: 10, bestCombo: 4, shots: 8, hits: 6, newBest: true },
+        { type: 'newBest', sport: 'basketball', money: 30 },
+      ]);
+    });
+
+    it('a total that only equals the best is not a new best', () => {
+      const state = before();
+      const res = settleRound(state, balance, played(state, 8, 6, 20), { bonus: 5, bestCombo: 2, complete: true });
+      expect(res.state.sports.basketball.bestRound).toBe(25);
+      expect(res.events).toEqual([{ type: 'roundEnded', sport: 'basketball', money: 25, bonus: 5, bestCombo: 2, shots: 8, hits: 6, newBest: false }]);
+    });
+
+    it('a round settled because the player left pays and counts but leaves the offline basis alone', () => {
+      const state = before();
+      const res = settleRound(state, balance, played(state, 4, 3, 9), { bonus: 2, bestCombo: 1, complete: false });
+      const sport = res.state.sports.basketball;
+      expect(sport.money).toBe(21);
+      expect(sport.lifetimeMoney).toBe(111);
+      expect(sport.roundsPlayed).toBe(1);
+      expect(sport.lastRoundMoney).toBe(15);
+      expect(res.events[0]).toEqual({ type: 'roundEnded', sport: 'basketball', money: 11, bonus: 2, bestCombo: 1, shots: 4, hits: 3, newBest: false });
+    });
+
+    it('pays no bonus for a negative or non-finite one', () => {
+      for (const bonus of [-5, Number.NaN, Number.POSITIVE_INFINITY]) {
+        const state = before();
+        const res = settleRound(state, balance, played(state, 2, 1, 3), { bonus, bestCombo: 0, complete: true });
+        expect(res.state.sports.basketball.money).toBe(13);
+        expect(res.events[0]).toMatchObject({ type: 'roundEnded', money: 3, bonus: 0 });
+      }
+    });
   });
 
   it('round-trips the ball of a limb with an unknown id to the first ball', () => {

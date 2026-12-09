@@ -3,7 +3,7 @@
  * The live round: when each limb fires, what each shot is, what the round pays.
  *
  * Rules:
- * - createRound(state, balance, now, rng): sport = state.currentSport, seconds = balance.roundSeconds, targetPhase = rng() × 2π,
+ * - createRound(state, balance, now, rng): sport = state.currentSport, seconds = balance.shootSeconds, targetPhase = rng() × 2π,
  *   nextFireAt[i] = i × stagger where stagger = (1 / rate_i) / limbs (limbs fire interleaved, not in a burst), shots/hits/money 0,
  *   doubled false, finished false.
  * - limbRates(state, balance, sportId): shots per second per limb = upgrades.shotsPerSec(fireRate level, the limb's ball).
@@ -15,11 +15,14 @@
  *   valueIfHit from hitValue.
  * - hitValue(state, balance, sportId, ball, doubled) = ball.value × upgrades.incomeMult(income level) × trophies.masteryBonus(state)
  *   × (doubled ? balance.ads.boostMult : 1). Not rounded; money is rounded only for display. doubled = the boost ran at round start.
- * - recordShot(round, result): shots + 1, hits + (hit ? 1 : 0), money + result.value. Returns a new round.
- * - settleRound(state, balance, round): round must not be finished ('invalid' otherwise). Sport money += round.money,
- *   lastRoundMoney = round.money, roundsPlayed + 1, lifetimeMoney, shotsFired, hits, bestRound (newBest when round.money > bestRound,
- *   strictly). Then trophies.awardMilestones for the sport. Events: roundEnded
- *   (always, first), newBest (if so), then the trophy events.
+ * - recordShot(round, result): shots + 1, hits + (hit ? 1 : 0), money + result.value, lastHitSec = max(lastHitSec, eventSec) on a
+ *   hit. Returns a new round.
+ * - settleRound(state, balance, round, catchResult?): round must not be finished ('invalid' otherwise). catchResult (portal round,
+ *   2026-12-09) = { bonus, bestCombo, complete }; without it: no bonus, complete. total = round.money + bonus. Sport money += total,
+ *   lifetimeMoney += total, lastRoundMoney = round.money (hit money only) when complete, else unchanged (a round settled because the
+ *   player left never becomes the offline basis), roundsPlayed + 1, shotsFired, hits, bestRound (newBest when total > bestRound,
+ *   strictly). Then trophies.awardMilestones for the sport. Events: roundEnded (always, first; money = total), newBest (if so), then the
+ *   trophy events.
  * - Tests (src/engine/__tests__/round.test.ts): interleaved first fire times, due shots respect the cap and never go past the end,
  *   shot input carries the right spread, offset and value, settle updates every counter and emits in order, the boost doubles value.
  *
@@ -60,7 +63,7 @@ export function createRound(state: GameState, balance: Balance, now: number, rng
   return {
     sport: sportId,
     startedAt: now,
-    seconds: balance.roundSeconds,
+    seconds: balance.shootSeconds,
     targetPhase: rng() * 2 * Math.PI,
     nextFireAt,
     shots: 0,
@@ -68,6 +71,7 @@ export function createRound(state: GameState, balance: Balance, now: number, rng
     money: 0,
     doubled: false,
     finished: false,
+    lastHitSec: 0,
   };
 }
 
@@ -140,29 +144,44 @@ export function recordShot(round: RoundState, result: ShotResult): RoundState {
     shots: round.shots + 1,
     hits: round.hits + (result.hit ? 1 : 0),
     money: round.money + result.value,
+    lastHitSec: result.hit && result.eventSec > round.lastHitSec ? result.eventSec : round.lastHitSec,
   };
 }
 
-export function settleRound(state: GameState, balance: Balance, round: RoundState): ActionResult {
+/** What the catch adds to a round when it is settled (portal round, 2026-12-09). */
+export interface CatchResult {
+  bonus: number;
+  bestCombo: number;
+  /** False when the round was settled because the player left: the offline basis then stays as it was. */
+  complete: boolean;
+}
+
+export function settleRound(state: GameState, balance: Balance, round: RoundState, catchResult?: CatchResult): ActionResult {
   if (round.finished) return fail(state, 'invalid');
+  const bonus = catchResult && catchResult.bonus > 0 && Number.isFinite(catchResult.bonus) ? catchResult.bonus : 0;
+  const bestCombo = catchResult?.bestCombo ?? 0;
+  const complete = catchResult?.complete ?? true;
   const sportId = round.sport;
   const sport = state.sports[sportId];
-  const newBest = round.money > sport.bestRound;
+  const total = round.money + bonus;
+  const newBest = total > sport.bestRound;
 
   const nextSport: SportState = {
     ...sport,
-    money: sport.money + round.money,
-    lastRoundMoney: round.money,
+    money: sport.money + total,
+    lastRoundMoney: complete ? round.money : sport.lastRoundMoney,
     roundsPlayed: sport.roundsPlayed + 1,
-    lifetimeMoney: sport.lifetimeMoney + round.money,
+    lifetimeMoney: sport.lifetimeMoney + total,
     shotsFired: sport.shotsFired + round.shots,
     hits: sport.hits + round.hits,
-    bestRound: newBest ? round.money : sport.bestRound,
+    bestRound: newBest ? total : sport.bestRound,
   };
   const settled: GameState = withSport(state, sportId, nextSport);
 
-  const events: GameEvent[] = [{ type: 'roundEnded', sport: sportId, money: round.money, shots: round.shots, hits: round.hits, newBest }];
-  if (newBest) events.push({ type: 'newBest', sport: sportId, money: round.money });
+  const events: GameEvent[] = [
+    { type: 'roundEnded', sport: sportId, money: total, bonus, bestCombo, shots: round.shots, hits: round.hits, newBest },
+  ];
+  if (newBest) events.push({ type: 'newBest', sport: sportId, money: total });
 
   const awarded = awardMilestones(settled, balance, sportId);
   events.push(...awarded.events);

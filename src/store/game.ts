@@ -10,6 +10,15 @@
  * - Call actions through `useGame.getState().actions.xxx(...)`. Every action returns `{ ok }` or `{ ok: false, error }`.
  * - Nothing can be bought while a round plays (`between_rounds_only`); the UI disables the buttons and the store refuses anyway.
  * - Animations and toasts react to events: `useGameEvent` from store/events.ts.
+ * - The portal round (owner 2026-12-09, docs/game-design.md "Round flow"), when balance.catch.enabled: while `phase` is 'playing',
+ *   `stage` runs 'shoot' (the limbs fire for round.seconds), 'portal' (waiting for catch.portalOpensAt: the later of the end of the
+ *   shoot and the last hit, plus a beat), then 'catch'. In the catch the play field swooshes into the catch scene, plays `catchPlan`
+ *   on its own clock (`catchClock`: catch time = (pausedAt || now) − startMs, in ms), judges each drop with engine.isCaught when it
+ *   reaches the basket, and reports the results in order with `reportCatch`. The store pays the bonuses, keeps `combo`, and ends the
+ *   round once every drop is judged and catch time reaches catchPlan.endsAt (or a grace period later, counting the rest as dropped).
+ *   With no hit, or with the catch off, the round ends after the shoot as before.
+ * - Leaving the app (background) during a round settles it at once: the fired shots that score pay, the balls not caught count as
+ *   dropped, and the round does not become the offline basis. 'inactive' (Control Center, a banner) pauses the portal and the catch.
  * - Offers (owner 2026-11-22): rewarded-ad cards that pop in on the left between rounds and stack from the top (`offers`, oldest first).
  *   A "boost" offer adds balance.ads.boostMinutes of ×boostMult income per ad, stacking to the cap; an "offlineDouble" offer doubles the
  *   money from while the app was closed. Each offer goes away after balance.ads.offerSeconds (`until`); the UI calls `dropOffer` then.
@@ -21,7 +30,7 @@ import { pickLine, situationFor } from '@/content/commentary';
 import * as E from '@/engine';
 import type { Balance, BallId, GameState, Rng, RoundState, SportId, UpgradeId } from '@/engine';
 import { services } from '@/services';
-import { cancelMoneyPulses, heavyHaptic, mediumHaptic, setHapticsGetter, tickHaptic } from '@/ui/feedback';
+import { cancelMoneyPulses, heavyHaptic, mediumHaptic, pulseMoneyAt, setHapticsGetter, tickHaptic } from '@/ui/feedback';
 
 import { emitGameEvents } from './events';
 import { clearShots, flushShots, pushShot } from './shotBus';
@@ -32,8 +41,22 @@ export type ActionStatus = { ok: true } | { ok: false; error: string };
 
 export type Phase = 'idle' | 'playing' | 'result';
 
+/** The part of a playing round (portal round, 2026-12-09). Meaningful only while phase is 'playing'. */
+export type Stage = 'shoot' | 'portal' | 'catch';
+
+/** The catch scene's clock in wall ms. Catch time (s) = ((pausedAt || Date.now()) − startMs) / 1000. startMs moves on a resume. */
+export interface CatchClock {
+  startMs: number;
+  /** Wall time the catch was paused ('inactive'); 0 while it runs. */
+  pausedAt: number;
+}
+
 export interface RoundResultView {
+  /** Hits and catch bonuses together. */
   money: number;
+  /** The catch bonuses within money. */
+  bonus: number;
+  bestCombo: number;
   shots: number;
   hits: number;
   newBest: boolean;
@@ -57,6 +80,9 @@ export interface Offer {
 }
 
 const TICK_MS = 1000 / 30;
+/** The catch ends at the latest this long after catchPlan.endsAt, even if the play field never reported (drops count as dropped). */
+const CATCH_GRACE_SEC = 1.5;
+const CATCH_HAPTIC_MIN_GAP_MS = 90;
 const SAVE_EVERY_MS = 5000;
 const HIT_HAPTIC_MIN_GAP_MS = 120;
 const TWO_PI = 2 * Math.PI;
@@ -67,8 +93,14 @@ export interface GameActions {
   init(): void;
   /** Starts a round in the current sport. No-op while one is playing. */
   startRound(): ActionStatus;
-  /** Called from the play field on every drag frame. Yaw in radians, 0 = straight at the target, positive = right. */
+  /** Called from the play field on every drag frame. Yaw in radians, 0 = straight at the target, positive = right. Ignored in the portal round. */
   setAim(yaw: number): void;
+  /**
+   * The catch scene's judgments: flat pairs [index, caught (1) or dropped (0), ...]. They are applied in index order from the next
+   * unjudged drop; a gap stops the batch (the rest waits for a later report or counts as dropped after the grace period). Drops already
+   * judged and unknown indexes are ignored. Only during the catch stage.
+   */
+  reportCatch(pairs: readonly number[]): void;
   /** Dismisses the round result without starting a round (a sport switch, for example). */
   dismissResult(): void;
   buyUpgrade(id: UpgradeId): ActionStatus;
@@ -92,9 +124,10 @@ export interface GameActions {
   /**
    * Development builds only (`__DEV__`, the test panel in settings; docs/dev-notes.md "Test panel"). Plays a whole round at once: the
    * same shots, money, result, offers and save as a live round, but resolved in one go without the clock or the animation. `aimAt`
-   * gives the yaw for the shots fired at round time t. Refused in release builds and whenever startRound would refuse.
+   * gives the yaw for the shots fired at round time t; `catcher` (portal round) says for each drop whether it is caught, in order
+   * (default: none caught). Refused in release builds and whenever startRound would refuse.
    */
-  devPlayRoundNow(aimAt: (state: GameState, round: RoundState, t: number) => number): ActionStatus;
+  devPlayRoundNow(aimAt: (state: GameState, round: RoundState, t: number) => number, catcher?: (plan: E.CatchPlan) => boolean[]): ActionStatus;
   /** Development builds only: adds money to the current sport. */
   devAddMoney(amount: number): ActionStatus;
 }
@@ -104,9 +137,16 @@ export interface GameStore {
   state: GameState;
   phase: Phase;
   round: RoundState | null;
-  /** Seconds left in the live round, updated every tick (cheap to select: a number). */
+  /** The part of the playing round; 'shoot' when not playing. */
+  stage: Stage;
+  /** The catch's drops, set when the catch starts; null otherwise (and after the round). */
+  catchPlan: E.CatchPlan | null;
+  catchClock: CatchClock;
+  /** Catches in a row in the running catch. */
+  combo: number;
+  /** Seconds left in the live round's shoot, updated every tick (cheap to select: a number). */
   secondsLeft: number;
-  /** Money of the live round, updated every tick. */
+  /** Money of the live round (hits and catch bonuses), updated every tick. */
   roundMoney: number;
   result: RoundResultView | null;
   offline: OfflineView | null;
@@ -126,6 +166,16 @@ let roundRng: Rng = E.createRng(1);
 let lastSaveAt = 0;
 let lastHitHapticAt = 0;
 let limbsAtLastRound = 0;
+let lastCatchHapticAt = 0;
+/** The scored balls of the running round, in firing order, for the catch plan. Reset at each round start. */
+let scored: E.ScoredBall[] = [];
+let catchState: E.CatchState = E.createCatch();
+/** Wall time the portal or the catch was paused by 'inactive'; 0 while they run. */
+let pausedAt = 0;
+/** The app is 'inactive' (Control Center, a banner) right now; set even during the shoot, so a portal or catch that starts then waits. */
+let appInactive = false;
+/** Wall ms the portal stage spent paused; the portal opens that much later, so the beat before the swoosh is never lost. */
+let portalShiftMs = 0;
 let nextOfferId = 1;
 /** Development only: this store was replaced by fast refresh and must not save any more (see the dispose at the end of the file). */
 let disposed = false;
@@ -212,9 +262,16 @@ export const useGame = create<GameStore>((set, get) => {
     saveNow(Date.now());
   }
 
-  function finishRound(round: RoundState): void {
+  /**
+   * Settles the round with the catch so far. `complete` false = the player left: the offline basis stays, and the round ends quietly (no
+   * sound, haptic or offer while the app leaves the screen).
+   */
+  function finishRound(round: RoundState, complete = true): void {
     const before = get().state;
-    const res = E.settleRound(before, balance, round);
+    const plan = get().catchPlan;
+    if (plan) catchState = E.dropRest(catchState, plan);
+    const caught = catchState;
+    const res = E.settleRound(before, balance, round, { bonus: caught.bonus, bestCombo: caught.bestCombo, complete });
     if (!res.ok) return;
     const sportId = round.sport;
     const sport = res.state.sports[sportId];
@@ -233,7 +290,7 @@ export const useGame = create<GameStore>((set, get) => {
       },
       balance.commentary.manyBallsShots,
     );
-    if (newBest) mediumHaptic();
+    if (newBest && complete) mediumHaptic();
     // The round's phase stays with the finished round so the play field keeps a still target (golf) where it was.
     stopFastLoop();
     limbsAtLastRound = sport.limbs;
@@ -245,14 +302,32 @@ export const useGame = create<GameStore>((set, get) => {
       state: withRoll,
       phase: 'result',
       round: { ...round, finished: true },
+      stage: 'shoot',
+      catchPlan: null,
+      combo: 0,
       secondsLeft: 0,
-      roundMoney: round.money,
-      result: { money: round.money, shots: round.shots, hits: round.hits, newBest, line, doubled: round.doubled },
+      roundMoney: round.money + caught.bonus,
+      result: {
+        money: round.money + caught.bonus,
+        bonus: caught.bonus,
+        bestCombo: caught.bestCombo,
+        shots: round.shots,
+        hits: round.hits,
+        newBest,
+        line,
+        doubled: round.doubled,
+      },
     });
+    scored = [];
+    catchState = E.createCatch();
+    pausedAt = 0;
+    portalShiftMs = 0;
     emitGameEvents(res.events);
-    services.audio.play(newBest ? 'newBest' : 'roundEnd');
     const now = Date.now();
-    if (E.canAddBoost(get().state, balance, now)) popOffer('boost', now);
+    if (complete) {
+      services.audio.play(newBest ? 'newBest' : 'roundEnd');
+      if (E.canAddBoost(get().state, balance, now)) popOffer('boost', now);
+    }
     saveNow(now);
   }
 
@@ -281,39 +356,96 @@ export const useGame = create<GameStore>((set, get) => {
     return { seeded, round: { ...round, doubled } };
   }
 
-  /** Ends a live round without pay: the player left, or the tick failed. */
+  /** Ends a live round without pay: the tick failed, or the game was reset. */
   function abandonRound(): void {
     clearShots();
     cancelMoneyPulses();
     stopFastLoop();
-    set({ phase: 'idle', round: null, secondsLeft: 0, roundMoney: 0 });
+    scored = [];
+    catchState = E.createCatch();
+    pausedAt = 0;
+    portalShiftMs = 0;
+    set({ phase: 'idle', round: null, stage: 'shoot', catchPlan: null, combo: 0, secondsLeft: 0, roundMoney: 0 });
+  }
+
+  /** Resolves the shots due at round time t and records them; collects the scored balls for the catch. */
+  function fireDue(
+    state: GameState,
+    round: RoundState,
+    t: number,
+    yawAt: (r: RoundState) => number,
+    toScene: boolean,
+  ): { round: RoundState; hitNow: boolean } {
+    const due = E.dueShots(round, state, balance, t);
+    let r = due.round;
+    let hitNow = false;
+    if (due.limbs.length === 0) return { round: r, hitNow };
+    // The yaw is asked once per tick with shots due, after dueShots, as the loop always did.
+    const yaw = yawAt(r);
+    const collect = balance.catch.enabled;
+    for (const limb of due.limbs) {
+      const input = E.shotInputFor(state, balance, r, limb, yaw, t);
+      const result = E.resolveShot(input, roundRng, balance);
+      result.limb = limb;
+      r = E.recordShot(r, result);
+      if (toScene) pushShot(result);
+      if (result.hit) {
+        hitNow = true;
+        if (collect) scored.push({ eventSec: result.eventSec, cross: result.cross, value: result.value, radius: result.radius, ballId: result.ballId });
+      }
+    }
+    return { round: r, hitNow };
+  }
+
+  /** The shoot is over: the catch when something scored and the catch is on, otherwise the round ends as before. */
+  function afterShoot(round: RoundState): void {
+    if (!balance.catch.enabled || round.hits === 0) {
+      finishRound(round);
+      return;
+    }
+    set({ stage: 'portal', secondsLeft: 0 });
+  }
+
+  /** Starts the catch; when the app is inactive right now, it starts paused. */
+  function startCatch(now: number): void {
+    catchState = E.createCatch();
+    pausedAt = appInactive ? now : 0;
+    set({ stage: 'catch', catchPlan: E.planCatch(scored, balance), catchClock: { startMs: now, pausedAt }, combo: 0 });
   }
 
   function onTick(): void {
-    const { phase, round, state } = get();
+    const { phase, round, state, stage } = get();
     if (phase !== 'playing' || !round || round.finished) {
       stopFastLoop();
       return;
     }
     const now = Date.now();
     try {
+      if (stage === 'portal') {
+        if (appInactive) {
+          if (pausedAt === 0) pausedAt = now;
+          return;
+        }
+        if ((now - round.startedAt - portalShiftMs) / 1000 >= E.portalOpensAt(round, balance)) startCatch(now);
+        return;
+      }
+      if (stage === 'catch') {
+        const plan = get().catchPlan;
+        if (!plan || pausedAt !== 0) return;
+        const ct = (now - get().catchClock.startMs) / 1000;
+        const allJudged = catchState.judged >= plan.drops.length;
+        if ((allJudged && ct >= plan.endsAt) || ct >= plan.endsAt + CATCH_GRACE_SEC) finishRound(round);
+        return;
+      }
       const t = (now - round.startedAt) / 1000;
       if (t >= round.seconds) {
         flushShots();
-        finishRound(round);
+        afterShoot(round);
         return;
       }
-      const due = E.dueShots(round, state, balance, t);
-      let r = due.round;
-      let hitNow = false;
-      for (const limb of due.limbs) {
-        const input = E.shotInputFor(state, balance, r, limb, aim, t);
-        const result = E.resolveShot(input, roundRng, balance);
-        result.limb = limb;
-        r = E.recordShot(r, result);
-        pushShot(result);
-        if (result.hit) hitNow = true;
-      }
+      const fired = fireDue(state, round, t, () => (balance.catch.enabled ? 0 : aim), true);
+      const r = fired.round;
+      const hitNow = fired.hitNow;
       if (hitNow && now - lastHitHapticAt > HIT_HAPTIC_MIN_GAP_MS) {
         tickHaptic();
         lastHitHapticAt = now;
@@ -335,11 +467,27 @@ export const useGame = create<GameStore>((set, get) => {
   function onAppState(next: AppStateStatus): void {
     const now = Date.now();
     if (next === 'inactive') {
-      // Control Center, a notification banner, the app switcher: the round keeps running, only the save is refreshed.
+      // Control Center, a notification banner, the app switcher: the shoot keeps running, the portal and the catch wait (nothing may
+      // drop while the player cannot see it), the save is refreshed.
+      // A portal or catch that starts while inactive (Control Center pulled down during the shoot) waits too: appInactive.
+      appInactive = true;
+      const { phase, stage } = get();
+      if (phase === 'playing' && stage !== 'shoot' && pausedAt === 0) {
+        pausedAt = now;
+        if (stage === 'catch') set({ catchClock: { ...get().catchClock, pausedAt: now } });
+      }
       saveNow(now);
       return;
     }
     if (next === 'active') {
+      appInactive = false;
+      if (pausedAt !== 0) {
+        const stage = get().stage;
+        const clock = get().catchClock;
+        if (stage === 'catch') set({ catchClock: { startMs: clock.startMs + (now - pausedAt), pausedAt: 0 } });
+        else if (stage === 'portal') portalShiftMs += now - pausedAt;
+        pausedAt = 0;
+      }
       const res = payOffline(get().state, now);
       if (res.ok) {
         set({ state: res.state });
@@ -352,8 +500,15 @@ export const useGame = create<GameStore>((set, get) => {
         }
       }
     } else {
-      // Background: a live round is abandoned without pay (the player left), the clock is touched, the game saved.
-      if (get().phase === 'playing') abandonRound();
+      appInactive = false;
+      // Background: a live round is settled at once (2026-12-09): the fired shots that score pay, balls not caught count as dropped,
+      // and the round does not become the offline basis. Then the clock is touched and the game saved.
+      const { phase, round } = get();
+      if (phase === 'playing' && round && !round.finished) {
+        clearShots();
+        cancelMoneyPulses();
+        finishRound(round, false);
+      }
       saveNow(now);
     }
   }
@@ -363,6 +518,10 @@ export const useGame = create<GameStore>((set, get) => {
     state: E.createInitialState(balance, 0),
     phase: 'idle',
     round: null,
+    stage: 'shoot',
+    catchPlan: null,
+    catchClock: { startMs: 0, pausedAt: 0 },
+    combo: 0,
     secondsLeft: 0,
     roundMoney: 0,
     result: null,
@@ -395,14 +554,56 @@ export const useGame = create<GameStore>((set, get) => {
         const { phase, busy, offline } = get();
         if (phase === 'playing' || busy || offline) return { ok: false, error: 'invalid' };
         clearShots();
+        scored = [];
+        catchState = E.createCatch();
+        pausedAt = 0;
+        portalShiftMs = 0;
         const { seeded, round } = newRound(Date.now());
-        set({ state: seeded, phase: 'playing', round, secondsLeft: round.seconds, roundMoney: 0, result: null });
+        set({
+          state: seeded,
+          phase: 'playing',
+          round,
+          stage: 'shoot',
+          catchPlan: null,
+          combo: 0,
+          secondsLeft: round.seconds,
+          roundMoney: 0,
+          result: null,
+        });
         startFastLoop();
         return { ok: true };
       },
 
       setAim(yaw) {
         if (Number.isFinite(yaw)) aim = yaw;
+      },
+
+      reportCatch(pairs) {
+        const { phase, stage, catchPlan, round } = get();
+        if (phase !== 'playing' || stage !== 'catch' || !catchPlan || !round) return;
+        let paid = 0;
+        let anyCaught = false;
+        // Judged in index order whatever order the batch has; unknown indexes and drops already judged are skipped.
+        const verdicts = new Map<number, boolean>();
+        for (let i = 0; i + 1 < pairs.length; i += 2) {
+          const index = pairs[i] as number;
+          if (Number.isInteger(index) && index >= catchState.judged && !verdicts.has(index)) verdicts.set(index, pairs[i + 1] === 1);
+        }
+        for (let index = catchState.judged; verdicts.has(index); index = catchState.judged) {
+          const drop = catchPlan.drops[index];
+          if (!drop) break;
+          const judged = E.judgeDrop(catchState, drop, verdicts.get(index) === true, balance);
+          catchState = judged.state;
+          paid += judged.bonus;
+          if (judged.bonus > 0) anyCaught = true;
+        }
+        const now = Date.now();
+        if (anyCaught && now - lastCatchHapticAt > CATCH_HAPTIC_MIN_GAP_MS) {
+          tickHaptic();
+          lastCatchHapticAt = now;
+        }
+        set({ combo: catchState.combo, roundMoney: round.money + catchState.bonus });
+        if (paid > 0) pulseMoneyAt(now);
       },
 
       dismissResult() {
@@ -589,30 +790,34 @@ export const useGame = create<GameStore>((set, get) => {
         services.save.save(E.serialize(state, now));
       },
 
-      devPlayRoundNow(aimAt) {
+      devPlayRoundNow(aimAt, catcher) {
         if (!__DEV__) return { ok: false, error: 'invalid' };
         const { phase, busy, offline } = get();
         if (phase === 'playing' || busy || offline) return { ok: false, error: 'invalid' };
         clearShots();
+        scored = [];
+        catchState = E.createCatch();
+        pausedAt = 0;
+        portalShiftMs = 0;
         const before = get().state;
         const { seeded, round: start } = newRound(Date.now());
         // The live round's loop (onTick), with round time stepped instead of read from the clock and no shots sent to the play field.
         let round = start;
         try {
           for (let t = 0; t < round.seconds; t += TICK_MS / 1000) {
-            const due = E.dueShots(round, seeded, balance, t);
-            round = due.round;
-            if (due.limbs.length === 0) continue;
-            const yaw = aimAt(seeded, round, t);
-            for (const limb of due.limbs) {
-              const result = E.resolveShot(E.shotInputFor(seeded, balance, round, limb, yaw, t), roundRng, balance);
-              result.limb = limb;
-              round = E.recordShot(round, result);
-            }
+            round = fireDue(seeded, round, t, (r) => (balance.catch.enabled ? 0 : aimAt(seeded, r, t)), false).round;
+          }
+          // The catch, judged by `catcher` instead of the play field.
+          if (balance.catch.enabled && round.hits > 0) {
+            const plan = E.planCatch(scored, balance);
+            const caught = catcher ? catcher(plan) : [];
+            for (const drop of plan.drops) catchState = E.judgeDrop(catchState, drop, caught[drop.index] === true, balance).state;
           }
         } catch (err) {
           // Like a failing live tick: no pay, and the state stays as it was before the round.
           console.warn('instant round failed', err);
+          scored = [];
+          catchState = E.createCatch();
           set({ state: before });
           return { ok: false, error: 'failed' };
         }
@@ -650,6 +855,6 @@ if (__DEV__) {
 
 /** Selector helpers for components. */
 export const selectSport = (s: GameStore) => s.state.sports[s.state.currentSport];
-/** Banked money plus what the live round has earned so far, so the pill moves during a round. */
+/** Banked money plus what the live round has earned so far (hits and catch bonuses), so the money box moves during a round. */
 export const selectMoney = (s: GameStore) => s.state.sports[s.state.currentSport].money + (s.phase === 'playing' ? s.roundMoney : 0);
 export const selectSportId = (s: GameStore) => s.state.currentSport;

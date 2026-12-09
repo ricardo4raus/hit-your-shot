@@ -94,6 +94,22 @@ describe('instant round', () => {
     expect(useGame.getState().phase).toBe('idle');
   });
 
+  it('hands the store a catcher that judges every drop of a plan', () => {
+    const actions = useGame.getState().actions;
+    const spy = jest.spyOn(actions, 'devPlayRoundNow');
+    instantRound();
+    const catcher = spy.mock.calls[0]?.[1];
+    spy.mockRestore();
+    expect(catcher).toBeDefined();
+    const plan = E.planCatch(
+      [0, 0.3, 0.6].map((eventSec) => ({ eventSec, cross: 0, value: 1, radius: 0.1, ballId: 'foam' })),
+      balance,
+    );
+    const caught = catcher!(plan);
+    expect(caught).toHaveLength(3);
+    for (const c of caught) expect(typeof c).toBe('boolean');
+  });
+
   it('is refused while a live round plays', () => {
     expect(useGame.getState().actions.startRound()).toEqual({ ok: true });
     expect(instantRound()).toEqual({ ok: false, error: 'invalid' });

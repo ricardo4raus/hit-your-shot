@@ -70,8 +70,39 @@ const SportDefSchema = z.object({
 
 const UpgradeCostSchema = { baseCost: z.number().positive(), costGrowth: z.number().gt(1) };
 
+const ComboStepSchema = z.object({ from: z.number().int().min(1), mult: z.number().nonnegative() });
+
+/** The portal round's catch scene (docs/game-design.md 2026-12-09). Times in seconds; lanes from -1 to +1 across the fall width. */
+const CatchSchema = z
+  .object({
+    /** false = the round ends after the shoot, with no portal and no catch. */
+    enabled: z.boolean(),
+    /** The swoosh starts this long after the later of the end of the shoot and the last hit. */
+    portalDelaySec: z.number().nonnegative(),
+    /** The swoosh into the catch scene and back (the UI's animation; the store waits for it). */
+    swooshSec: z.number().nonnegative(),
+    /** From the start of the catch (the swoosh starting) to the first ball leaving the portal. */
+    firstDropDelaySec: z.number().nonnegative(),
+    /** The drops never spread over more than this, first drop to last; longer gaps shrink by one factor. */
+    maxSeconds: z.number().positive(),
+    /** From the portal to the basket's rim, the same for every ball. */
+    fallSec: z.number().positive(),
+    /** After the last ball is judged, before the swoosh back. */
+    endPauseSec: z.number().nonnegative(),
+    /** Sideways crossing offset (m) that maps to lane ±1; larger offsets clamp. */
+    crossingHalfWidthM: z.number().positive(),
+    /** Half the basket's opening, in lanes. A ball is caught when |lane − basket| <= this as it reaches the rim. */
+    basketHalfWidth: z.number().positive().max(1),
+    /** Ascending by `from`, first step from 1. The last step is the cap. */
+    combo: z.array(ComboStepSchema).min(1),
+  })
+  .refine((c) => c.combo[0]?.from === 1 && c.combo.every((s, i) => i === 0 || s.from > (c.combo[i - 1]?.from ?? 0)), {
+    message: 'catch.combo must start at from 1 and ascend',
+  });
+
 export const BalanceSchema = z.object({
-  roundSeconds: z.number().positive(),
+  shootSeconds: z.number().positive(),
+  catch: CatchSchema,
   physics: z.object({
     gravity: z.number().positive(),
     stepSec: z.number().positive(),
@@ -126,6 +157,7 @@ export type Balance = z.infer<typeof BalanceSchema>;
 export type SportDef = z.infer<typeof SportDefSchema>;
 export type BallDef = z.infer<typeof BallDefSchema>;
 export type TargetDef = z.infer<typeof TargetDefSchema>;
+export type CatchDef = z.infer<typeof CatchSchema>;
 
 function stripComments(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stripComments);

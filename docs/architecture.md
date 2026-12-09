@@ -2,9 +2,8 @@
 
 How the code is split, how the parts talk, and how several agents build it in parallel. Same shape as `neural-tycoon`; differences are called out.
 
-> **The portal round (owner, 2026-12-09) changes the round** described here: the basket stands still, there is no aim, the shoot lasts 3
-> seconds and is followed by a catch scene (`docs/game-design.md` Part 1). This file describes the code as built; step 1 of the portal
-> round in `docs/STATUS.md` updates it.
+> **The portal round (owner, 2026-12-09)**: the engine, the store and the simulator support it ("The round, live" below); it is off
+> (`catch.enabled` false) until the play field's catch scene lands. Until then the basket still moves and the player still aims.
 
 ## Layers
 
@@ -105,14 +104,25 @@ Each module is one file plus its tests in `src/engine/__tests__/<module>.test.ts
 The **store** owns the live round. `RoundState` is transient (never saved):
 
 ```text
-startRound   → createRound(state, now, rng)           phase for the target, per-limb next-fire times
+startRound   → createRound(state, now, rng)           phase for the target, per-limb next-fire times      stage 'shoot'
 every 1/30 s → dueShots(round, t)                      limbs that should fire now
              → for each: shotInputFor(state, round, i, aim) → resolveShot → recordShot
+             → hits collected as ScoredBalls (catch on only)
              → UI thread gets the segments (shared value) and draws
-t ≥ roundSec → settleRound(state, round) → new state + events; the cards and the play button come back
+t ≥ shootSeconds:
+  catch off or no hit → settleRound(state, round) → new state + events; the cards and the play button come back
+  otherwise           → stage 'portal' until portalOpensAt (later of shoot end and last hit, plus a beat)
+                      → stage 'catch': planCatch(scored) → catchPlan + catchClock; the play field judges each drop on the UI
+                        thread (isCaught) and calls reportCatch in order → judgeDrop pays the bonus
+                      → every drop judged and catch time ≥ endsAt (or a grace period later, rest dropped)
+                      → settleRound(state, round, { bonus, bestCombo, complete: true })
 ```
 
-`devPlayRoundNow(aimAt)` (development builds only) runs the same loop with round time stepped instead of read from the clock and no shots
+Leaving the app (background) settles a live round at once with `complete: false`: the fired shots that score pay, undropped balls count
+as dropped, the offline basis stays, and no sound, haptic or offer plays. 'inactive' pauses the portal and the catch (also one that starts
+while inactive) and shifts their clocks on 'active'.
+
+`devPlayRoundNow(aimAt, catcher)` (development builds only) runs the same loop with round time stepped instead of read from the clock and no shots
 sent to the play field, then settles through the same `finishRound` as a live round: result, offers and save included.
 
 In development, fast refresh runs `src/store/game.ts` again after an edit and makes a new store. A `module.hot.dispose` handler stops the old
@@ -148,7 +158,9 @@ Fire rates can be extreme (hundreds of shots per second with many limbs and a li
 
 `tools/simulate.ts` plays rounds through the real engine with a bot that aims at the predicted target position with a configurable error, spends money greedily by estimated gain per cost, and reports time to: first upgrade, first ball swap, second limb, third limb, mastery, Trophies for the second sport. The pacing targets in `docs/analysis.md` become asserts in `src/engine/__tests__/pacing.test.ts` with a reduced seed count.
 
-After every round and every spend the bot's state goes through `tools/sim/checks.ts`: the round's numbers are sane, the money adds up, and the state survives a save and a load unchanged (`deserialize` validates every field and reference). Broken rules appear in the report's Checks section, make `npm run simulate` exit with an error, and fail the pacing test in CI.
+With `catch.enabled` the bot plays the portal round like the store: no aiming (every limb shoots at yaw 0), the hits become a catch plan, a catch model from `tools/sim/catcher.ts` judges the drops (`--catcher average` by default: follows the rain at 2.5 lanes/s and misses 10% of catchable balls; `still` never moves the basket; `none` catches nothing), and play time adds the portal wait, the catch and the swoosh back (`roundWallSec` in `tools/sim/core.ts`). The report says which catcher ran.
+
+After every round and every spend the bot's state goes through `tools/sim/checks.ts`: the round's numbers are sane, the money adds up (hits and catch bonus), a catch's bonus is what the combo rules pay for its judgments, and the state survives a save and a load unchanged (`deserialize` validates every field and reference). Broken rules appear in the report's Checks section, make `npm run simulate` exit with an error, and fail the pacing test in CI.
 
 ## Agent workflow
 
