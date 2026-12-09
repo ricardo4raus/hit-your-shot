@@ -135,7 +135,7 @@ Fire rates can be extreme (hundreds of shots per second with many limbs and a li
 
 ## UI layer
 
-- One screen (`src/app/index.tsx`) hosts the full-screen play field, the money box at the top edge, the three cards (between rounds), the play button with the last result (`features/round/RoundControls.tsx`) and the shop sheet. Settings is a modal route.
+- One screen (`src/app/index.tsx`) hosts the full-screen play field, the money box at the left edge, the three cards (between rounds), the play button with the last result (`features/round/RoundControls.tsx`) and the shop sheet. Settings is a modal route.
 - The play field is one Skia `Canvas` with a fixed pinhole camera behind the character (`features/play/camera.ts`). Positions come from Reanimated shared values read in `useDerivedValue` every frame; React never re-renders per frame.
 - Design tokens live in `src/ui/theme.ts` and come from `docs/design-rules.md` section 4 and 5. No literal colors or sizes in screens.
 - Every player-facing string lives in `src/content/` so the voice rules (design rules section 10) can be reviewed in one place.

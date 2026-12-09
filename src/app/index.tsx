@@ -1,6 +1,6 @@
 /**
  * The one screen (docs/design-rules.md section 6, revised 2026-11-16): the play field fills the whole screen, seen from behind the
- * character. The money box hangs from the top edge. The three upgrade cards sit over the bottom 30% between rounds and slide away while a round
+ * character. The money box sits top left, attached to the screen's left edge. The three upgrade cards sit over the bottom 30% between rounds and slide away while a round
  * plays; above them, between rounds, the play button and the last round's result (features/round/RoundControls.tsx). The shop is a
  * sheet, the offline panel appears on return. Rewarded-ad offers pop in on the left under the top bar (features/offers/OfferStack.tsx). The cards sit on a navy tray that belongs to the arena (art direction "polished arcade",
  * 2026-11-22): a gradient lit from above, rounded top corners, the ink edge and a light line under it.

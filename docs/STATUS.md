@@ -38,8 +38,8 @@ Where the project stands and what comes next. Updated 2026-12-08.
 - **Money icon and round result (2026-12-08):** money is shown with two green banknotes instead of the coin (owner). The round
   result no longer stretches on Android, where its pill grew to the full group height and pushed the commentator's caption behind the
   play button.
-- **Money box (2026-12-08):** the money counter hangs from the top edge of the screen in a dark navy box instead of a floating pill
-  (owner), so the white digits read better.
+- **Money box (2026-12-09):** the money counter sits top left in a dark navy box attached to the left edge of the screen instead of a
+  floating pill (owner), so the white digits read better.
 - **Testing on the PC (2026-12-08):** `npm run pc` runs the game in an iPhone-sized Android emulator with Expo Go, or in the browser
   with `--web`. See `docs/dev-notes.md`. The visual overhaul was reviewed before merging; the fixes are in `docs/decisions.md`.
 - Phone tests: 2026-11-15 (aiming and shooting work; balls were invisible, fixed), 2026-11-16 morning (balls visible; the owner asked
@@ -49,8 +49,8 @@ Where the project stands and what comes next. Updated 2026-12-08.
 ## Not yet done
 
 - **Phone test of the visual overhaul**: frame rate in Expo Go with the arena, the crowd and the hit effects; how the synthesized
-  sounds sound; whether the first sound lags while the players load; the banknote money icon, the money box at the top edge (around the
-  camera cutout) and the round result layout on the iPhone
+  sounds sound; whether the first sound lags while the players load; the banknote money icon, the money box at the left edge and
+  the round result layout on the iPhone
   (both checked only on the Android emulator and the web).
 - Income card icon: still stacks of coins while money is now shown as banknotes; redraw as a stack of bills if the owner wants them to
   match.
