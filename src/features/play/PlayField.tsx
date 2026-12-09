@@ -158,7 +158,7 @@ export function PlayField({ width, height }: PlayFieldProps) {
       for (const s of batch) size += HEAD + s.segments.length * SEG;
       const packed: number[] = new Array(size);
       let o = 0;
-      // Hits: when and where, for the swish, the burst, the popup word and the pill's pop; the planner decides which get what.
+      // Hits: when and where, for the swish, the burst, the popup word and the money counter's pop; the planner decides which get what.
       const m = def.target.motion;
       const kind = def.target.kind;
       const roundPhase = useGame.getState().round?.targetPhase ?? 0;

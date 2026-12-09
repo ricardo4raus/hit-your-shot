@@ -21,7 +21,7 @@ export function pulseMoney(now: number): void {
 const scheduled = new Map<number, ReturnType<typeof setTimeout>>();
 
 /**
- * A hit will happen at wall time `atMs` (shots are resolved when fired, the ball lands later): the pill pops then. Throttled like
+ * A hit will happen at wall time `atMs` (shots are resolved when fired, the ball lands later): the money counter pops then. Throttled like
  * pulseMoney, on the hit times, so a flood of future hits schedules one timer per gap, not one per hit, in any arrival order.
  */
 export function pulseMoneyAt(atMs: number): void {
