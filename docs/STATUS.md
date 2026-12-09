@@ -48,6 +48,22 @@ Where the project stands and what comes next. Updated 2026-12-09.
 
 ## Not yet done
 
+- **The portal round (owner, 2026-12-09; `docs/game-design.md`):** a still basket, a 3-second shoot without aiming, the basket as
+  a portal, a catch scene with combos. Not built yet. Proposed order, one pull request each. `main` stays playable and CI green
+  throughout: the catch is behind `catch.enabled` in `balance.json` and the old numbers stay until step 3.
+  1. Engine: the sideways crossing point in the shot result, a target that can stand still, `shootSeconds`, a catch module (drop
+     schedule with the 4-second squeeze, combo, bonus) with tests; `docs/architecture.md` updated to the new round.
+  2. Store: round phases shoot, portal, catch, settle; the catch input; settling on leaving the app (the offline basis kept from the
+     last complete round, hit money apart from bonus money, with a save version bump and a migration that treats the old last-round
+     money as hit money); the portal and the catch pausing on a short interruption.
+  3. Balance: switch to the still basket, the 3-second shoot and the faster start; combo steps; offline earnings and best-round Trophies
+     retuned; the best round starting over in the save; the simulator's three catch models. Tuned with the catch on in the simulator
+     and the pacing test; on `main` the bonus starts paying only with step 4, so for one PR progress is a little slower than tuned.
+  4. Play field: first the catch scene, the swoosh and the combo in `docs/design-rules.md` as a proposal for the owner; then the portal
+     look, the swoosh, the catch scene and its basket, no aim drag, the hand hint moved to the catch; `catch.enabled` on; screenshots;
+     "How to test on the iPhone" below updated.
+  5. Test panel (the instant round with a catch model), dev notes, the analysis.
+- Open for the owner: upgrades for the catch (`docs/open-decisions.md` item 20).
 - **Phone test of the visual overhaul**: frame rate in Expo Go with the arena, the crowd and the hit effects; how the synthesized
   sounds sound; whether the first sound lags while the players load; the banknote money icon, the money box at the left edge and
   the round result layout on the iPhone

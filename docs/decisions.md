@@ -188,3 +188,50 @@ too tall and the commentator's caption half hidden behind the play button.
 | **The money counter sits top left in a box attached to the left edge of the screen** (`src/features/play/TopBar.tsx`), no longer in a floating pill top center. The box has no outline on the left (the screen edge), rounded right corners, the ink outline on the top, right and bottom, and a lip under it. It sits under the status bar, level with the settings button. | Owner decision. A first version hung the box from the top edge (2026-12-08); the owner wanted it on the left side instead. |
 | **The box's face is a darker navy than the cards' tray** (`panelDeep` to 35% darker). | Owner: the white digits must read better. |
 | **On a hit the digits and the banknotes pop, the box stays put.** | A scaling box would come loose from the screen edge. |
+
+## 2026-12-09, the portal round (owner)
+
+The owner proposed a new round: a still basket, a short shoot, the basket as a portal, and a second scene where the scored balls fall out
+and the player catches them for combos. The lead evaluated it and recommended answers to the open points; the owner accepted all of them.
+A review of the written rules then raised two more questions, which the owner answered the same day. Rules in `docs/game-design.md`
+Part 1 (Core loop, Aiming, The target stands still, Round flow, Where a ball falls, The catch basket, Combos); reasoning and risks in
+`docs/open-decisions.md` item 19.
+
+| Decision | Reason and notes |
+| --- | --- |
+| **The basket stands still in the middle.** No sliding rail. | Owner. The rail existed to make aiming a decision every round. |
+| **No aiming.** Every limb shoots straight at the middle of the hoop; the drag on the field no longer aims. | Lead recommendation, accepted. The skill moves to the catch, so the player does one thing at a time. |
+| **The shoot lasts about 3 seconds** (`shootSeconds`, 2 and 4 to be tested). Accuracy and fire rate work as before. | Owner. |
+| **The starting fire rate is raised** so the first round has about 8 to 10 shots. | Owner, after the review: at today's starting rate a 3-second shoot is about 4 shots, so early catches would have 0 to 2 balls. |
+| **The basket is a portal.** Scored balls go through it; then the view swooshes into a second scene where they fall out of a portal at the top, and the player moves a catch basket left and right. | Owner. |
+| **Where a ball went through the hoop, left to right, decides where it falls.** Center falls in the middle, barely in at the far right falls at the far right. | Owner. Accuracy now pays twice: more hits, and hits closer to the middle. |
+| **Combos:** catches in a row build a combo, a dropped ball ends it, the next catch starts a new one. | Owner. |
+| **A scored ball pays as before; a caught ball adds a catch bonus** of its hit money times the combo multiplier. | Lead recommendation, accepted. Keeps the idle core: catching is an upside, never a gate. |
+| **The balls fall in the order they scored, with the same time gaps.** | Lead recommendation, accepted. A higher fire rate means a denser rain. |
+| **The catch lasts at most about 4 seconds** (`catch.maxSeconds`). When the balls would take longer, the gaps shrink and they fall as a dense rain. | Owner, after the review: with hundreds of hits the real gaps would make the catch 30 seconds or longer, and every round longer as the game goes on. Merging balls into bigger ones and a longer catch were the other options. |
+| **The combo multiplier grows with the combo in steps up to a cap**, numbers in `balance.json`. | Lead recommendation, accepted. Tuned with the simulator. |
+| **Upgrades for the catch** (a wider basket, a magnet) are a separate decision, later. | Owner. Open as Part 2 item 20. |
+| **`CLAUDE.md` describes the portal round** instead of the aimed shooting line. | Owner approved the lead's proposal. |
+
+## 2026-12-09, lead decisions for the portal round (owner may overrule)
+
+| Decision | Reason and notes |
+| --- | --- |
+| The spread cone stays on screen between rounds and during the shoot, now as the arc to the middle of the hoop with its two edges. | Without aiming it still shows what the accuracy upgrade buys. |
+| The swoosh into the portal and back takes under a second each. | It plays every round; a long one would make the game feel slow after the first few rounds. |
+| The swoosh starts a short beat after the end of the shoot or the last hit, whichever is later. Missed balls still bouncing are left behind. | A missed ball can bounce for up to 6 seconds (`physics.maxFlightSec`); waiting for it would be dead time. All shots are resolved when they fire, so the store knows the last hit in advance. |
+| No ball scored: no portal, no catch; the round ends after the shoot. | Nothing to catch. |
+| Hit effects (swish, flash, money pop, streak) still play when a ball goes into the portal. | The hit is still the moment money is earned. |
+| The order is the moment each ball went through the hoop, not the moment it was fired. | A ball that rattles on the rim can go in after a later shot. |
+| Only the sideways crossing point counts, divided by one fixed number for every ball (`catch.crossingHalfWidthM`) and clamped to −1 to +1. | The real largest offset depends on the ball's size and the rim; a fixed number keeps the mapping the same for every ball. Front and back have no place in a scene seen from the front. |
+| The catch basket starts in the middle, follows the finger's sideways position directly, and catches a ball whose center is inside its opening at its rim. All balls fall at the same speed. | Direct control reads best on a phone; one fall speed keeps the order readable. |
+| The catch has its own word, **combo**. "Streak" stays the hit streak on the court. | The game already has a hit streak with its own effects and words. |
+| The catch bonus is the money the hit paid (with income, mastery and the ad boost already in it) times the multiplier for the combo count including this catch, paid at the catch. | The ad boost then doubles the bonus too, and is never applied twice. |
+| A combo lives within one round. | Simple to read; every round is a fresh try. |
+| The round's money, the best round, "NEW!" and the best-round Trophies include the catch bonuses. The shop's "about $X per round" and the offline earnings count hits only. | The result shows what the player made. The estimate and the offline money must not depend on skill nobody shows there. |
+| The best round starts over with the portal round; earned Trophies stay and no milestone pays twice. | A best from 10-second rounds would block "NEW!" and the best-round Trophies for a long time. |
+| Leaving the app during a round settles it at once: every fired shot that scores pays, balls not yet caught count as dropped. Such a round does not become the basis of the offline earnings; the last complete round's hit money stays the basis, kept apart from its bonus money in the save. | The catch makes a round longer; leaving must not throw the hits away. Leaving mid-round is the usual way to quit, so a partial round as the basis would cut the offline earnings to almost nothing. |
+| A short interruption (Control Center, a notification) pauses the portal and the catch; the shoot keeps running. | Balls must not drop, and the swoosh must not play, while the player cannot see them. |
+| A round settled by leaving otherwise counts like any round (rounds played, best round, best-round Trophies). | A partial round cannot beat a full one unfairly; one rule is simpler for the store. |
+| `catch.maxSeconds` limits the time from the first drop to the last; the delay before the first drop and the fall come on top. | One clear meaning for the number. |
+| The simulator gets catch models: an average catcher (balance is tuned for it), one that catches nothing (must still progress) and one that never moves the basket. | The never-moving catcher shows how much of the combo bonus is free for an accurate player. Pacing targets in `docs/analysis.md` stay; the shorter shoot earns fewer hits per round, so costs, offline earnings and the best-round Trophies need retuning. |

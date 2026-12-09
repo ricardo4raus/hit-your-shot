@@ -56,4 +56,4 @@ Until step 4 is approved, `hit-your-shot` can start by copying `num.ts` and `rng
 
 ## 4. What this game will contribute back
 
-Once built here, these belong in the shared repository for the next apps: the aim-and-shoot input (drag line with spread cone), the ballistics functions (parabola, hit test, bounce), the round timer and result flow, the rewarded "×2" placement, and the commentator line pool mechanism (situation → pool → no repeats). Each should be written with that in mind: pure functions, numbers passed in, no imports from this game's store.
+Once built here, these belong in the shared repository for the next apps: the shoot with a spread cone (the drag aim was removed 2026-12-09), the catch input and combo, the ballistics functions (parabola, hit test, bounce), the round timer and result flow, the rewarded "×2" placement, and the commentator line pool mechanism (situation → pool → no repeats). Each should be written with that in mind: pure functions, numbers passed in, no imports from this game's store.
