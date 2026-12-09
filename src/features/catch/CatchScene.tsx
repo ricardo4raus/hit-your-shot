@@ -278,10 +278,12 @@ export function CatchScene({ width, height, sportId, swoosh, pivotX, pivotY, red
   const words = [];
   for (let i = 0; i < MAX_WORDS; i++) words.push(<WordSlot key={i} index={i} frame={frame} font={wordFont} wordW={wordW} />);
 
+  // The gesture's view stays full screen and untransformed: a finger held down during the swoosh (when the scene is still small around
+  // the hoop) must still be found when the catch starts. Only the inner view scales and fades.
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, sceneStyle]} pointerEvents={interactive ? 'auto' : 'none'}>
-      <GestureDetector gesture={pan}>
-        <View style={{ width, height }} collapsable={false}>
+    <GestureDetector gesture={pan}>
+      <View style={StyleSheet.absoluteFill} pointerEvents={interactive ? 'auto' : 'none'} collapsable={false}>
+        <Animated.View style={[StyleSheet.absoluteFill, sceneStyle]} pointerEvents="none">
           <Canvas style={{ width, height }}>
             <Group clip={iris}>
               <CatchBackdrop width={width} height={height} L={L} p={world} />
@@ -350,9 +352,9 @@ export function CatchScene({ width, height, sportId, swoosh, pivotX, pivotY, red
               </OutlinedText>
             </Animated.View>
           ) : null}
-        </View>
-      </GestureDetector>
-    </Animated.View>
+        </Animated.View>
+      </View>
+    </GestureDetector>
   );
 }
 
