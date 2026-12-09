@@ -113,6 +113,7 @@ do: it renders only when `__DEV__` is true, and the store refuses its actions ot
 | Instant round | Plays one whole round at once and shows its result: the same shots, money, commentary, offers and save as a live round, resolved in one go without the clock or the animation. The aim is the simulator bot's (it leads the moving target, ±4° error). |
 | Bot plays and buys: 10, 100, 1000 | That many instant rounds; after each, the simulator's bot buys what it would buy, through the same store actions as the buttons. Sound and haptics are off meanwhile. Shows the time taken, the money and the arms. About 100 rounds in 5 s on the emulator. |
 | Add money: +1K, +1M | Adds money to the current sport, to try late-game purchases and screens. |
+| Show FPS meter | A small pill under the top bar: the average frame rate and the worst frame (ms) of the last 2 s, measured on the UI thread (`src/dev/FpsMeter.tsx`). Off by default; when off, or in a store build, nothing of it runs. The emulator's numbers say nothing about the phone (see above); read it in Expo Go on the iPhone. |
 
 Use it to reach a later state of the game in seconds (three arms, high levels, big numbers) and then look at it live; **Start over**
 above it returns to a new game. For thousands of rounds and the rule checks without any screen, use `npm run simulate`
@@ -129,6 +130,11 @@ still looks lost after editing store code, reload the app (`r` in the dev server
 Chrome at 375 × 812 points and writes PNGs into `screenshots/` (ignored): idle, aimed, six frames of the first shots, mid-round, result.
 Copy the ones a PR needs into `docs/screenshots/` (committed, overwritten each time). Needs Chrome installed; pass `--chrome <path>` if it
 is not in the default place, `--skip-export` to reuse the last `dist/`.
+
+`--catch` takes the portal round instead (2026-12-09): the portal hoop, a strip of frames through the swoosh, the first catch with its
+hint, the rain with the pointer sweeping the basket, the result, then a seeded save with eight arms for a dense rain (`c02-*`, `c03-*`).
+It needs `"enabled": true` in the `catch` block of `balance/balance.json` for the export; that change is for the local run only and is
+never committed while the catch is off. A 3-second `shootSeconds` and a still target make the frames match the portal round's rules.
 
 The web build is the real app: Skia draws through CanvasKit (the `.wasm` is copied into `public/`, ignored), the save uses
 `localStorage` (`src/services/stringStore.web.ts`), haptics and audio are no-ops. It exists for looking, not for shipping; the phone is
