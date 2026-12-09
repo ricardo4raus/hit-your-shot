@@ -191,7 +191,8 @@ async function catchRounds(page: Page): Promise<void> {
     fingerX = to;
   }
 
-  async function round(tag: string, frames: { at: number; name: string }[]): Promise<void> {
+  /** `touchAt`: when the finger goes down (ms after Play) and starts sweeping. */
+  async function round(tag: string, frames: { at: number; name: string }[], touchAt: number): Promise<void> {
     const play = await page.$('[aria-label="Play"], [aria-label="Play again"]');
     if (!play) throw new Error('play button not found');
     await play.tap();
@@ -199,9 +200,9 @@ async function catchRounds(page: Page): Promise<void> {
     let touching = false;
     for (const f of frames) {
       const due = start + f.at;
-      // While waiting, from the end of the shoot on, the finger sweeps left and right.
+      // While waiting, from touchAt on, the finger sweeps left and right.
       while (Date.now() < due - 120) {
-        if (Date.now() - start > shootMs + 600) {
+        if (Date.now() - start > touchAt) {
           if (!touching) {
             await page.mouse.move(fingerX, fingerY);
             await page.mouse.down();
@@ -235,7 +236,8 @@ async function catchRounds(page: Page): Promise<void> {
   for (let i = 0; i < 6; i++) frames.push({ at: swooshAt + 1600 + i * 500, name: `rain-${i}` });
   frames.push({ at: swooshAt + catchMs + 400, name: 'back' });
   frames.push({ at: swooshAt + catchMs + 1600, name: 'result' });
-  await round('c02', frames);
+  // The finger comes down after the first rain frame, so that frame shows the hint (it stays until the first touch).
+  await round('c02', frames, swooshAt + 1800);
 
   // A dense rain: eight arms, high accuracy and fire rate.
   await seedSave(page, { accuracy: 30, fireRate: 30, limbs: 8 });
@@ -246,7 +248,8 @@ async function catchRounds(page: Page): Promise<void> {
       name: `rain-${String(i).padStart(2, '0')}`,
     });
   dense.push({ at: swooshAt + catchMs + 1600, name: 'result' });
-  await round('c03', dense);
+  // Here the finger is down from the end of the shoot, through the swoosh: the basket must follow it from the catch's start.
+  await round('c03', dense, shootMs + 600);
 }
 
 /** Edits the basketball sport in the saved game (upgrade levels, arms), then reloads so the game starts from it. */
