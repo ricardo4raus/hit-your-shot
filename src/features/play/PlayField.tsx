@@ -168,7 +168,11 @@ export function PlayField({ width, height }: PlayFieldProps) {
       });
       return;
     }
-    if (swoosh.value === 0) return;
+    if (swoosh.value === 0) {
+      // Left before the swoosh in had moved (a reset at once): the court is back, nothing to animate.
+      setView('court');
+      return;
+    }
     setView('out');
     swoosh.value = withTiming(0, { duration, easing: reduced ? Easing.linear : Easing.out(Easing.quad) }, (done) => {
       if (done) runOnJS(setView)('court');
