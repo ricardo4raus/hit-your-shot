@@ -148,7 +148,9 @@ Fire rates can be extreme (hundreds of shots per second with many limbs and a li
 
 `tools/simulate.ts` plays rounds through the real engine with a bot that aims at the predicted target position with a configurable error, spends money greedily by estimated gain per cost, and reports time to: first upgrade, first ball swap, second limb, third limb, mastery, Trophies for the second sport. The pacing targets in `docs/analysis.md` become asserts in `src/engine/__tests__/pacing.test.ts` with a reduced seed count.
 
-After every round and every spend the bot's state goes through `tools/sim/checks.ts`: the round's numbers are sane, the money adds up, and the state survives a save and a load unchanged (`deserialize` validates every field and reference). Broken rules appear in the report's Checks section, make `npm run simulate` exit with an error, and fail the pacing test in CI.
+With `catch.enabled` the bot plays the portal round like the store: no aiming (every limb shoots at yaw 0), the hits become a catch plan, a catch model from `tools/sim/catcher.ts` judges the drops (`--catcher average` by default: follows the rain at 2.5 lanes/s and misses 10% of catchable balls; `still` never moves the basket; `none` catches nothing), and play time adds the portal wait, the catch and the swoosh back (`roundWallSec` in `tools/sim/core.ts`). The report says which catcher ran.
+
+After every round and every spend the bot's state goes through `tools/sim/checks.ts`: the round's numbers are sane, the money adds up (hits and catch bonus), a catch's bonus is what the combo rules pay for its judgments, and the state survives a save and a load unchanged (`deserialize` validates every field and reference). Broken rules appear in the report's Checks section, make `npm run simulate` exit with an error, and fail the pacing test in CI.
 
 ## Agent workflow
 
