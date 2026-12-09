@@ -10,8 +10,7 @@
  *   balance: every ball id in ownedBalls and limbBalls exists in that sport, limbBalls.length === limbs, limbs >= 1, upgrade levels
  *   within [0, maxLevel], all numbers finite and money/trophies non-negative. Return null on ANY problem. Never throw.
  * - serialize(state, now): JSON of the file with savedAt = now.
- * - migrations[n] upgrades a save of version n to n + 1. Version 2 (2026-11-22): ads.roundsSinceX2 became ads.boostUntil. Version 3
- *   (2026-12-09): the best round starts over with the portal round.
+ * - migrations[n] upgrades a save of version n to n + 1. Version 2 (2026-11-22): ads.roundsSinceX2 became ads.boostUntil.
  * - Tests (src/engine/__tests__/save.test.ts): round trip, garbage returns null, future version returns null, broken references return null.
  *
  * May import only: ./types, ./balance, ./state, zod.
@@ -21,7 +20,7 @@ import { z } from 'zod';
 import type { Balance } from './balance';
 import { SPORT_IDS, UPGRADE_IDS, type GameState, type SportState } from './types';
 
-export const CURRENT_SAVE_VERSION = 3;
+export const CURRENT_SAVE_VERSION = 2;
 
 export interface SaveFile {
   saveVersion: number;
@@ -38,14 +37,6 @@ export const migrations: Record<number, (old: unknown) => unknown> = {
   1: (old) => {
     if (!isRecord(old) || !isRecord(old.state)) return null;
     return { ...old, state: { ...old.state, ads: { boostUntil: 0 } } };
-  },
-  // 2 → 3 (owner 2026-12-09, the portal round): the best round starts over, because a best from the old 10-second rounds would block
-  // "NEW!" and the best-round Trophies for a long time. Earned milestone ids stay in trophyMilestones, so no Trophy pays twice.
-  2: (old) => {
-    if (!isRecord(old) || !isRecord(old.state) || !isRecord(old.state.sports)) return null;
-    const sports: Record<string, unknown> = {};
-    for (const [id, sport] of Object.entries(old.state.sports)) sports[id] = isRecord(sport) ? { ...sport, bestRound: 0 } : sport;
-    return { ...old, state: { ...old.state, sports } };
   },
 };
 

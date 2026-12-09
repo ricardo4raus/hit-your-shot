@@ -96,8 +96,9 @@ export interface GameActions {
   /** Called from the play field on every drag frame. Yaw in radians, 0 = straight at the target, positive = right. Ignored in the portal round. */
   setAim(yaw: number): void;
   /**
-   * The catch scene's judgments, in drop order: flat pairs [index, caught (1) or dropped (0), ...]. Pairs out of order or for drops
-   * already judged are ignored. Only during the catch stage.
+   * The catch scene's judgments: flat pairs [index, caught (1) or dropped (0), ...]. They are applied in index order from the next
+   * unjudged drop; a gap stops the batch (the rest waits for a later report or counts as dropped after the grace period). Drops already
+   * judged and unknown indexes are ignored. Only during the catch stage.
    */
   reportCatch(pairs: readonly number[]): void;
   /** Dismisses the round result without starting a round (a sport switch, for example). */
@@ -169,8 +170,12 @@ let lastCatchHapticAt = 0;
 /** The scored balls of the running round, in firing order, for the catch plan. Reset at each round start. */
 let scored: E.ScoredBall[] = [];
 let catchState: E.CatchState = E.createCatch();
-/** 'inactive' arrived during the portal or the catch: nothing moves on until 'active'. */
+/** Wall time the portal or the catch was paused by 'inactive'; 0 while they run. */
 let pausedAt = 0;
+/** The app is 'inactive' (Control Center, a banner) right now; set even during the shoot, so a portal or catch that starts then waits. */
+let appInactive = false;
+/** Wall ms the portal stage spent paused; the portal opens that much later, so the beat before the swoosh is never lost. */
+let portalShiftMs = 0;
 let nextOfferId = 1;
 /** Development only: this store was replaced by fast refresh and must not save any more (see the dispose at the end of the file). */
 let disposed = false;
@@ -257,7 +262,10 @@ export const useGame = create<GameStore>((set, get) => {
     saveNow(Date.now());
   }
 
-  /** Settles the round with the catch so far. `complete` false = the player left (the offline basis stays). */
+  /**
+   * Settles the round with the catch so far. `complete` false = the player left: the offline basis stays, and the round ends quietly (no
+   * sound, haptic or offer while the app leaves the screen).
+   */
   function finishRound(round: RoundState, complete = true): void {
     const before = get().state;
     const plan = get().catchPlan;
@@ -282,7 +290,7 @@ export const useGame = create<GameStore>((set, get) => {
       },
       balance.commentary.manyBallsShots,
     );
-    if (newBest) mediumHaptic();
+    if (newBest && complete) mediumHaptic();
     // The round's phase stays with the finished round so the play field keeps a still target (golf) where it was.
     stopFastLoop();
     limbsAtLastRound = sport.limbs;
@@ -313,10 +321,13 @@ export const useGame = create<GameStore>((set, get) => {
     scored = [];
     catchState = E.createCatch();
     pausedAt = 0;
+    portalShiftMs = 0;
     emitGameEvents(res.events);
-    services.audio.play(newBest ? 'newBest' : 'roundEnd');
     const now = Date.now();
-    if (E.canAddBoost(get().state, balance, now)) popOffer('boost', now);
+    if (complete) {
+      services.audio.play(newBest ? 'newBest' : 'roundEnd');
+      if (E.canAddBoost(get().state, balance, now)) popOffer('boost', now);
+    }
     saveNow(now);
   }
 
@@ -353,14 +364,25 @@ export const useGame = create<GameStore>((set, get) => {
     scored = [];
     catchState = E.createCatch();
     pausedAt = 0;
+    portalShiftMs = 0;
     set({ phase: 'idle', round: null, stage: 'shoot', catchPlan: null, combo: 0, secondsLeft: 0, roundMoney: 0 });
   }
 
   /** Resolves the shots due at round time t and records them; collects the scored balls for the catch. */
-  function fireDue(state: GameState, round: RoundState, t: number, yaw: number, toScene: boolean): { round: RoundState; hitNow: boolean } {
+  function fireDue(
+    state: GameState,
+    round: RoundState,
+    t: number,
+    yawAt: (r: RoundState) => number,
+    toScene: boolean,
+  ): { round: RoundState; hitNow: boolean } {
     const due = E.dueShots(round, state, balance, t);
     let r = due.round;
     let hitNow = false;
+    if (due.limbs.length === 0) return { round: r, hitNow };
+    // The yaw is asked once per tick with shots due, after dueShots, as the loop always did.
+    const yaw = yawAt(r);
+    const collect = balance.catch.enabled;
     for (const limb of due.limbs) {
       const input = E.shotInputFor(state, balance, r, limb, yaw, t);
       const result = E.resolveShot(input, roundRng, balance);
@@ -369,7 +391,7 @@ export const useGame = create<GameStore>((set, get) => {
       if (toScene) pushShot(result);
       if (result.hit) {
         hitNow = true;
-        scored.push({ eventSec: result.eventSec, cross: result.cross, value: result.value, radius: result.radius, ballId: result.ballId });
+        if (collect) scored.push({ eventSec: result.eventSec, cross: result.cross, value: result.value, radius: result.radius, ballId: result.ballId });
       }
     }
     return { round: r, hitNow };
@@ -384,9 +406,11 @@ export const useGame = create<GameStore>((set, get) => {
     set({ stage: 'portal', secondsLeft: 0 });
   }
 
+  /** Starts the catch; when the app is inactive right now, it starts paused. */
   function startCatch(now: number): void {
     catchState = E.createCatch();
-    set({ stage: 'catch', catchPlan: E.planCatch(scored, balance), catchClock: { startMs: now, pausedAt: 0 }, combo: 0 });
+    pausedAt = appInactive ? now : 0;
+    set({ stage: 'catch', catchPlan: E.planCatch(scored, balance), catchClock: { startMs: now, pausedAt }, combo: 0 });
   }
 
   function onTick(): void {
@@ -398,7 +422,11 @@ export const useGame = create<GameStore>((set, get) => {
     const now = Date.now();
     try {
       if (stage === 'portal') {
-        if (pausedAt === 0 && (now - round.startedAt) / 1000 >= E.portalOpensAt(round, balance)) startCatch(now);
+        if (appInactive) {
+          if (pausedAt === 0) pausedAt = now;
+          return;
+        }
+        if ((now - round.startedAt - portalShiftMs) / 1000 >= E.portalOpensAt(round, balance)) startCatch(now);
         return;
       }
       if (stage === 'catch') {
@@ -415,7 +443,7 @@ export const useGame = create<GameStore>((set, get) => {
         afterShoot(round);
         return;
       }
-      const fired = fireDue(state, round, t, balance.catch.enabled ? 0 : aim, true);
+      const fired = fireDue(state, round, t, () => (balance.catch.enabled ? 0 : aim), true);
       const r = fired.round;
       const hitNow = fired.hitNow;
       if (hitNow && now - lastHitHapticAt > HIT_HAPTIC_MIN_GAP_MS) {
@@ -441,6 +469,8 @@ export const useGame = create<GameStore>((set, get) => {
     if (next === 'inactive') {
       // Control Center, a notification banner, the app switcher: the shoot keeps running, the portal and the catch wait (nothing may
       // drop while the player cannot see it), the save is refreshed.
+      // A portal or catch that starts while inactive (Control Center pulled down during the shoot) waits too: appInactive.
+      appInactive = true;
       const { phase, stage } = get();
       if (phase === 'playing' && stage !== 'shoot' && pausedAt === 0) {
         pausedAt = now;
@@ -450,9 +480,12 @@ export const useGame = create<GameStore>((set, get) => {
       return;
     }
     if (next === 'active') {
+      appInactive = false;
       if (pausedAt !== 0) {
+        const stage = get().stage;
         const clock = get().catchClock;
-        if (get().stage === 'catch') set({ catchClock: { startMs: clock.startMs + (now - pausedAt), pausedAt: 0 } });
+        if (stage === 'catch') set({ catchClock: { startMs: clock.startMs + (now - pausedAt), pausedAt: 0 } });
+        else if (stage === 'portal') portalShiftMs += now - pausedAt;
         pausedAt = 0;
       }
       const res = payOffline(get().state, now);
@@ -467,6 +500,7 @@ export const useGame = create<GameStore>((set, get) => {
         }
       }
     } else {
+      appInactive = false;
       // Background: a live round is settled at once (2026-12-09): the fired shots that score pay, balls not caught count as dropped,
       // and the round does not become the offline basis. Then the clock is touched and the game saved.
       const { phase, round } = get();
@@ -523,6 +557,7 @@ export const useGame = create<GameStore>((set, get) => {
         scored = [];
         catchState = E.createCatch();
         pausedAt = 0;
+        portalShiftMs = 0;
         const { seeded, round } = newRound(Date.now());
         set({
           state: seeded,
@@ -548,10 +583,16 @@ export const useGame = create<GameStore>((set, get) => {
         if (phase !== 'playing' || stage !== 'catch' || !catchPlan || !round) return;
         let paid = 0;
         let anyCaught = false;
+        // Judged in index order whatever order the batch has; unknown indexes and drops already judged are skipped.
+        const verdicts = new Map<number, boolean>();
         for (let i = 0; i + 1 < pairs.length; i += 2) {
-          const drop = catchPlan.drops[pairs[i] as number];
-          if (!drop) continue;
-          const judged = E.judgeDrop(catchState, drop, pairs[i + 1] === 1, balance);
+          const index = pairs[i] as number;
+          if (Number.isInteger(index) && index >= catchState.judged && !verdicts.has(index)) verdicts.set(index, pairs[i + 1] === 1);
+        }
+        for (let index = catchState.judged; verdicts.has(index); index = catchState.judged) {
+          const drop = catchPlan.drops[index];
+          if (!drop) break;
+          const judged = E.judgeDrop(catchState, drop, verdicts.get(index) === true, balance);
           catchState = judged.state;
           paid += judged.bonus;
           if (judged.bonus > 0) anyCaught = true;
@@ -757,13 +798,14 @@ export const useGame = create<GameStore>((set, get) => {
         scored = [];
         catchState = E.createCatch();
         pausedAt = 0;
+        portalShiftMs = 0;
         const before = get().state;
         const { seeded, round: start } = newRound(Date.now());
         // The live round's loop (onTick), with round time stepped instead of read from the clock and no shots sent to the play field.
         let round = start;
         try {
           for (let t = 0; t < round.seconds; t += TICK_MS / 1000) {
-            round = fireDue(seeded, round, t, balance.catch.enabled ? 0 : aimAt(seeded, round, t), false).round;
+            round = fireDue(seeded, round, t, (r) => (balance.catch.enabled ? 0 : aimAt(seeded, r, t)), false).round;
           }
           // The catch, judged by `catcher` instead of the play field.
           if (balance.catch.enabled && round.hits > 0) {

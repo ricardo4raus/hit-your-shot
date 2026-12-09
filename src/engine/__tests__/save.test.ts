@@ -182,31 +182,6 @@ describe('version 1 saves', () => {
   });
 });
 
-describe('version 2 saves', () => {
-  it('load as version 3 with the best round started over in every sport and everything else kept', () => {
-    const base = richState();
-    const state: GameState = {
-      ...base,
-      sports: {
-        basketball: { ...base.sports.basketball, bestRound: 220 },
-        football: { ...base.sports.football, bestRound: 75, trophyMilestones: ['best:0'] },
-        golf: { ...base.sports.golf, bestRound: 12 },
-      },
-    };
-    const loaded = deserialize(savedWith((f) => void (f.saveVersion = 2), state), balance);
-    expect(loaded).not.toBeNull();
-    if (!loaded) return;
-    for (const id of ['basketball', 'football', 'golf'] as const) {
-      expect(loaded.sports[id].bestRound).toBe(0);
-      expect(loaded.sports[id].trophyMilestones).toEqual(state.sports[id].trophyMilestones);
-      expect({ ...loaded.sports[id], bestRound: state.sports[id].bestRound }).toEqual(state.sports[id]);
-    }
-    expect({ ...loaded, sports: state.sports }).toEqual(state);
-    // Saved again, it is a version 3 file.
-    expect((JSON.parse(serialize(loaded, NOW)) as SaveFile).saveVersion).toBe(3);
-  });
-});
-
 describe('migrations', () => {
   afterEach(() => {
     delete migrations[0];
