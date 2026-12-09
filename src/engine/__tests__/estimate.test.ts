@@ -67,8 +67,8 @@ describe('incomePerRoundEstimate', () => {
     const perfect = (income: number) =>
       incomePerRoundEstimate(basketball({ upgrades: { accuracy: 1000, fireRate: 0, income } }), b, 'basketball', foam.id, { samples: 8 });
     const base = perfect(0);
-    expect(base).toBe(Math.round(shotsPerSec(b, 0, foam) * b.roundSeconds * foam.value));
-    expect(perfect(2)).toBe(Math.round(shotsPerSec(b, 0, foam) * b.roundSeconds * foam.value * (1 + 2 * b.upgrades.income.perLevel)));
+    expect(base).toBe(Math.round(shotsPerSec(b, 0, foam) * b.shootSeconds * foam.value));
+    expect(perfect(2)).toBe(Math.round(shotsPerSec(b, 0, foam) * b.shootSeconds * foam.value * (1 + 2 * b.upgrades.income.perLevel)));
   });
 
   it('a ball with huge penalties estimates lower than the foam ball at level 0', () => {
@@ -108,8 +108,8 @@ describe('incomePerRoundEstimate', () => {
     expect(allFoam).toBe(incomePerRoundEstimate(bothFoam, b, 'basketball', null, { samples: 8 }));
     expect(allMedicine).toBe(incomePerRoundEstimate(bothMedicine, b, 'basketball', null, { samples: 8 }));
     // The foam ball has almost no spread at this accuracy and the hoop stands still, so both foam limbs hit every sample.
-    const foamRound = shotsPerSec(b, 0, foam) * b.roundSeconds * foam.value;
-    const medicineRound = shotsPerSec(b, 0, medicine) * b.roundSeconds * medicine.value;
+    const foamRound = shotsPerSec(b, 0, foam) * b.shootSeconds * foam.value;
+    const medicineRound = shotsPerSec(b, 0, medicine) * b.shootSeconds * medicine.value;
     expect(allFoam).toBe(Math.round(2 * foamRound));
     // The medicine ball keeps its 7° penalty and clips the rim from an offset limb, so it misses some samples.
     expect(allMedicine).toBeLessThan(Math.round(2 * medicineRound));
@@ -134,7 +134,7 @@ describe('incomePerRoundEstimate', () => {
     const mastered = { ...plain, sports: { ...plain.sports, golf: { ...plain.sports.golf, mastered: true } } };
     const a = incomePerRoundEstimate(plain, b, 'basketball', null, { samples: 8 });
     const m = incomePerRoundEstimate(mastered, b, 'basketball', null, { samples: 8 });
-    expect(m).toBe(Math.round(shotsPerSec(b, 0, foam) * b.roundSeconds * foam.value * (1 + b.mastery.incomeBonusPerSport)));
+    expect(m).toBe(Math.round(shotsPerSec(b, 0, foam) * b.shootSeconds * foam.value * (1 + b.mastery.incomeBonusPerSport)));
     expect(m).toBeGreaterThan(a);
   });
 

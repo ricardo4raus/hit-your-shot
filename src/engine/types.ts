@@ -48,9 +48,12 @@ export interface SportState {
   limbs: number;
   /** Ball id per limb, length === limbs. */
   limbBalls: BallId[];
-  /** Money of the best round. */
+  /** Money of the best round, hits and catch bonuses together. Started over with the portal round (save version 3). */
   bestRound: number;
-  /** Money of the last finished round; the offline trickle is a fraction of it. */
+  /**
+   * Hit money of the last complete round (no catch bonuses; a round settled because the player left does not replace it). The offline
+   * trickle is a fraction of it.
+   */
   lastRoundMoney: number;
   roundsPlayed: number;
   lifetimeMoney: number;
@@ -142,6 +145,11 @@ export interface ShotResult {
   radius: number;
   ballId: BallId;
   limb: number;
+  /**
+   * Sideways (z) offset in meters of the ball's center from the target's center at the sensor crossing, positive = the player's right.
+   * 0 on a miss. The catch turns it into the ball's lane (catch.ts).
+   */
+  cross: number;
 }
 
 /** Where the target is at round time t. The UI draws it; the resolver tests against it. Only z changes with time. */
@@ -169,6 +177,56 @@ export interface RoundState {
   /** The income boost was running when the round started: every hit pays balance.ads.boostMult. */
   doubled: boolean;
   finished: boolean;
+  /** Round time of the latest hit (sensor crossing) so far; 0 when nothing scored. The portal opens after it (catch.ts). */
+  lastHitSec: number;
+}
+
+// ---------- The catch (portal round, docs/game-design.md 2026-12-09; transient) ----------
+
+/** A ball that scored in the shoot, as the catch needs it. Built by the store from ShotResults with hit = true. */
+export interface ScoredBall {
+  /** Round time it went through the target. */
+  eventSec: number;
+  /** ShotResult.cross. */
+  cross: number;
+  /** Money the hit paid (ShotResult.value). The catch bonus is a multiple of it. */
+  value: number;
+  radius: number;
+  ballId: BallId;
+}
+
+/** One ball falling out of the portal. Times are catch time: seconds since the catch started (the swoosh in). */
+export interface Drop {
+  /** Place in the order, 0-based. Drops are judged in this order. */
+  index: number;
+  /** Across the fall width, -1 (left) to +1 (right). */
+  lane: number;
+  value: number;
+  /** Leaves the portal. */
+  dropAt: number;
+  /** Reaches the basket's rim: caught or dropped at this moment. */
+  landAt: number;
+  radius: number;
+  ballId: BallId;
+}
+
+export interface CatchPlan {
+  drops: Drop[];
+  /** Catch time when the catch is over: the last landAt plus catch.endPauseSec (catch.firstDropDelaySec when there are no drops). */
+  endsAt: number;
+}
+
+/** The running tally of a catch. */
+export interface CatchState {
+  /** Drops judged so far; the next one to judge has this index. */
+  judged: number;
+  /** Catches in a row right now; 0 after a drop. */
+  combo: number;
+  bestCombo: number;
+  caught: number;
+  dropped: number;
+  /** Catch bonuses paid so far. */
+  bonus: number;
 }
 
 // ---------- Results and events ----------
@@ -185,7 +243,18 @@ export type ErrorCode =
   | 'not_available';
 
 export type GameEvent =
-  | { type: 'roundEnded'; sport: SportId; money: number; shots: number; hits: number; newBest: boolean }
+  | {
+      type: 'roundEnded';
+      sport: SportId;
+      /** Hits and catch bonuses together. */
+      money: number;
+      /** The catch bonuses within money. */
+      bonus: number;
+      bestCombo: number;
+      shots: number;
+      hits: number;
+      newBest: boolean;
+    }
   | { type: 'newBest'; sport: SportId; money: number }
   | { type: 'upgradeBought'; sport: SportId; id: UpgradeId; level: number }
   | { type: 'ballBought'; sport: SportId; id: BallId }

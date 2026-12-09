@@ -26,7 +26,7 @@ function roundFor(state: GameState, overrides: Partial<RoundState> = {}): RoundS
 }
 
 function result(hit: boolean, value: number, limb = 0): ShotResult {
-  return { hit, value: hit ? value : 0, segments: [], endSec: 1, eventSec: 1, radius: 0.1, ballId: foam.id, limb };
+  return { hit, value: hit ? value : 0, segments: [], endSec: 1, eventSec: 1, radius: 0.1, ballId: foam.id, limb, cross: 0 };
 }
 
 describe('createRound', () => {
@@ -35,7 +35,7 @@ describe('createRound', () => {
     const round = createRound(state, balance, T0, rng());
     expect(round.sport).toBe('basketball');
     expect(round.startedAt).toBe(T0);
-    expect(round.seconds).toBe(balance.roundSeconds);
+    expect(round.seconds).toBe(balance.shootSeconds);
     expect(round.shots).toBe(0);
     expect(round.hits).toBe(0);
     expect(round.money).toBe(0);
@@ -232,7 +232,7 @@ describe('dueShots', () => {
 });
 
 function round_end(): number {
-  return balance.roundSeconds;
+  return balance.shootSeconds;
 }
 
 describe('hitValue', () => {
@@ -347,7 +347,7 @@ describe('settleRound', () => {
     expect(sport.lastRoundMoney).toBe(33.5);
     expect(res.state.ads).toEqual(state.ads);
     expect(res.events).toEqual([
-      { type: 'roundEnded', sport: 'basketball', money: 33.5, shots: 9, hits: 4, newBest: true },
+      { type: 'roundEnded', sport: 'basketball', money: 33.5, bonus: 0, bestCombo: 0, shots: 9, hits: 4, newBest: true },
       { type: 'newBest', sport: 'basketball', money: 33.5 },
     ]);
     // The input state is untouched.
@@ -359,7 +359,7 @@ describe('settleRound', () => {
     const res = settleRound(state, balance, played(state, 5, 5, 20));
     expect(res.ok).toBe(true);
     expect(res.state.sports.basketball.bestRound).toBe(20);
-    expect(res.events).toEqual([{ type: 'roundEnded', sport: 'basketball', money: 20, shots: 5, hits: 5, newBest: false }]);
+    expect(res.events).toEqual([{ type: 'roundEnded', sport: 'basketball', money: 20, bonus: 0, bestCombo: 0, shots: 5, hits: 5, newBest: false }]);
   });
 
   it('settles the round\'s sport even when the state looks at another sport', () => {

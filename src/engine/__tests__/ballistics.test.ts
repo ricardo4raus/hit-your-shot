@@ -107,7 +107,7 @@ function randomShots(count: number, seed: number, sport: SportId = 'basketball')
         spreadDeg: r() * 14,
         ballId: ball?.id ?? def.balls[0]?.id ?? '',
         offset: (r() - 0.5) * 0.8,
-        t: r() * balance.roundSeconds,
+        t: r() * balance.shootSeconds,
         targetPhase: r() * 2 * Math.PI,
       }),
     );

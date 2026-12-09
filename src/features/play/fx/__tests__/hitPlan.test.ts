@@ -7,6 +7,7 @@ const shot = (hit: boolean, segments = 2): ShotResult => ({
   hit,
   value: hit ? 1 : 0,
   segments: Array.from({ length: segments }, seg),
+  cross: 0,
   endSec: 1,
   eventSec: 1,
   radius: 0.12,

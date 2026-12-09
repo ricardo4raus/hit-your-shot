@@ -219,7 +219,7 @@ export function simulateCampaign(balance: Balance, seed: number, options: Partia
     const r = playRound(state, balance, rng, o.skillDeg);
     note(i, 'round', r.problems);
     state = r.state;
-    time += balance.roundSeconds;
+    time += balance.shootSeconds;
     const sp = spend(state, balance, o.estimateSamples);
     note(i, 'spend', checkSpend(state, sp.state, sportId, balance));
     state = sp.state;

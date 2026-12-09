@@ -7,7 +7,7 @@
  *   (opts.seed, default 7) and opts.samples shots per limb (default 24): for each limb, the shot input as round.shotInputFor would build it
  *   (ballId null = the limb's own ball; otherwise that ball on every limb), aim = ballistics.predictYaw at the sample's time (phase 0),
  *   so the estimate tracks the moving target like an attentive player; times spread evenly over the round. Hit rate per limb
- *   × shots per round per limb (shotsPerSec × roundSeconds) × hitValue (not doubled). Sum over limbs.
+ *   × shots per round per limb (shotsPerSec × shootSeconds) × hitValue (not doubled). Sum over limbs.
  * - Same inputs, same number. Rounded to a whole number.
  * - Cheap enough for the shop: with 24 samples and 8 limbs it must finish in well under 50 ms in Node.
  * - Tests (src/engine/__tests__/estimate.test.ts): deterministic, increases with the income level, a ball with huge penalties estimates
@@ -18,7 +18,7 @@
  * Implementation notes (decisions where the rules above were open):
  * - The shot inputs come from round.shotInputFor itself, called with a throwaway RoundState (phase 0, not doubled) and, when a ball id is
  *   given, a copy of the state with that ball on every limb. The estimate therefore follows every rule of the live round for free.
- * - Sample k of `samples` fires at round time k × roundSeconds / samples, so the first sample is at 0 and the moving target is seen at
+ * - Sample k of `samples` fires at round time k × shootSeconds / samples, so the first sample is at 0 and the moving target is seen at
  *   evenly spaced phases of its motion. The yaw is predicted per limb from the limb's ball speed and is not corrected for the limb's
  *   lateral offset: the player aims one line for all limbs, so the estimate does too.
  * - One rng (createRng(seed)) serves every sample of every limb in order, so the result depends only on the inputs.
@@ -60,7 +60,7 @@ export function incomePerRoundEstimate(state: GameState, balance: Balance, sport
   const round: RoundState = {
     sport: sportId,
     startedAt: 0,
-    seconds: balance.roundSeconds,
+    seconds: balance.shootSeconds,
     targetPhase: 0,
     nextFireAt: [],
     shots: 0,
@@ -68,6 +68,7 @@ export function incomePerRoundEstimate(state: GameState, balance: Balance, sport
     money: 0,
     doubled: false,
     finished: false,
+    lastHitSec: 0,
   };
 
   const gravity = balance.physics.gravity;
@@ -80,13 +81,13 @@ export function incomePerRoundEstimate(state: GameState, balance: Balance, sport
 
     let hits = 0;
     for (let k = 0; k < samples; k++) {
-      const t = (k * balance.roundSeconds) / samples;
+      const t = (k * balance.shootSeconds) / samples;
       const aim = predictYaw(def, ball, gravity, t, round.targetPhase);
       const input = shotInputFor(estimated, balance, round, limb, aim, t);
       if (resolveShot(input, rng, balance).hit) hits++;
     }
 
-    const shotsPerRound = shotsPerSec(balance, sport.upgrades.fireRate, ball) * balance.roundSeconds;
+    const shotsPerRound = shotsPerSec(balance, sport.upgrades.fireRate, ball) * balance.shootSeconds;
     total += (hits / samples) * shotsPerRound * hitValue(estimated, balance, sportId, ball, false);
   }
   return Math.round(total);
