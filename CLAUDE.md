@@ -1,6 +1,6 @@
 # Hit Your Shot: Idle Sports
 
-Mobile sports shooter with idle/upgrade progression: aim a shooting line, shoot balls at a hole, basket or goal in short timed rounds, earn money per hit, upgrade accuracy, fire rate and income. Unlock more sports, heavier balls and characters with more arms. **iPhone first, then Android.** Built on Windows without a Mac: Expo Go on the phone, cloud builds with EAS.
+Mobile sports shooter with idle/upgrade progression: shoot balls at a hole, basket or goal in short timed rounds, earn money per hit; the target is a portal, and in a second scene the player catches the balls that went in for combos (2026-12-09); upgrade accuracy, fire rate and income. Unlock more sports, heavier balls and characters with more arms. **iPhone first, then Android.** Built on Windows without a Mac: Expo Go on the phone, cloud builds with EAS.
 
 Status: version 1 in development. Engine, store, play field, panels and the pacing simulator are built and tested; the view is third person since 2026-11-16; the owner tests on the iPhone through Expo Go. `docs/STATUS.md` has the current state and every phone test.
 
