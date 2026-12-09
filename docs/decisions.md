@@ -188,3 +188,36 @@ too tall and the commentator's caption half hidden behind the play button.
 | **The money counter sits top left in a box attached to the left edge of the screen** (`src/features/play/TopBar.tsx`), no longer in a floating pill top center. The box has no outline on the left (the screen edge), rounded right corners, the ink outline on the top, right and bottom, and a lip under it. It sits under the status bar, level with the settings button. | Owner decision. A first version hung the box from the top edge (2026-12-08); the owner wanted it on the left side instead. |
 | **The box's face is a darker navy than the cards' tray** (`panelDeep` to 35% darker). | Owner: the white digits must read better. |
 | **On a hit the digits and the banknotes pop, the box stays put.** | A scaling box would come loose from the screen edge. |
+
+## 2026-12-09, the portal round (owner)
+
+The owner proposed a new round: a still basket, a short shoot, the basket as a portal, and a second scene where the scored balls fall out
+and the player catches them for combos. The lead evaluated it and recommended answers to the open points; the owner accepted all of them.
+Rules in `docs/game-design.md` Part 1 (Core loop, Aiming, The target stands still, Round flow, Where a ball falls, Combos); reasoning and
+risks in `docs/open-decisions.md` item 19.
+
+| Decision | Reason and notes |
+| --- | --- |
+| **The basket stands still in the middle.** No sliding rail. | Owner. The rail existed to make aiming a decision every round. |
+| **No aiming.** Every limb shoots straight at the middle of the hoop; the drag on the field no longer aims. | Lead recommendation, accepted. The skill moves to the catch, so the player does one thing at a time. |
+| **The shoot lasts about 3 seconds** (`shootSeconds`, 2 and 4 to be tested). Accuracy and fire rate work as before. | Owner. |
+| **The basket is a portal.** Scored balls go through it; then the view swooshes into a second scene where they fall out of a portal at the top, and the player moves a catch basket left and right. | Owner. |
+| **Where a ball went through the hoop, left to right, decides where it falls.** Center falls in the middle, barely in at the far right falls at the far right. | Owner. Accuracy now pays twice: more hits, and hits closer to the middle. |
+| **Combos:** catches in a row form a streak, a dropped ball ends it, the next catch starts a new one. | Owner. |
+| **A scored ball pays as before; a caught ball adds a catch bonus** of its value times the streak's combo multiplier. | Lead recommendation, accepted. Keeps the idle core: catching is an upside, never a gate. |
+| **The balls fall in the order they scored, with the same time gaps, at most `maxFallingBalls` in the air at once.** | Lead recommendation, accepted. A higher fire rate means a denser rain; the cap keeps hundreds of balls catchable. |
+| **The combo multiplier grows with the streak in steps up to a cap**, numbers in `balance.json`. | Lead recommendation, accepted. Tuned with the simulator. |
+| **Upgrades for the catch** (a wider basket, a magnet) are a separate decision, later. | Owner. Open as Part 2 item 20. |
+
+## 2026-12-09, lead decisions for the portal round (owner may overrule)
+
+| Decision | Reason and notes |
+| --- | --- |
+| The spread cone stays on screen between rounds and during the shoot, now as the arc to the middle of the hoop with its two edges. | Without aiming it still shows what the accuracy upgrade buys. |
+| The swoosh into the portal and back takes under a second each. | It plays every round; a long one would make the game feel slow after the first few rounds. |
+| The catch starts when the last ball of the shoot is done. | All shots are resolved when they fire, so the store knows when the last hit happens. |
+| Only the sideways crossing point counts for where a ball falls, as a share of the most a scoring ball can be off center, clamped to −1 to +1. | Front and back of the hoop have no place in a scene seen from the front. |
+| A streak lives within one round. | Simple to read; every round is a fresh try. |
+| Offline earnings count the hits of the last round only, not the catch bonuses. | Nobody catches while away. |
+| The ad boost (×2) doubles the catch bonuses too. | It is the round's income boost; leaving the bonus out would read as a bug. |
+| The simulator's bot gets a catch model (a share of balls it catches), and balance is tuned for an average catcher. A bot that catches nothing must still progress. | Pacing targets in `docs/analysis.md` stay; the shorter shoot earns fewer hits per round, so costs need retuning. |

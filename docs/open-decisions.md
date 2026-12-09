@@ -4,7 +4,7 @@ One entry per open item in Part 2 of `docs/game-design.md`. Each entry has a pro
 
 Written 2026-11-15. Background and benchmarks are in `docs/analysis.md`. Decisions are logged in `docs/decisions.md`.
 
-**Status after the owner's decisions of 2026-11-15 (two rounds): everything is decided.** Round 2 accepted every remaining proposal as written, with two changes: item 7 has **no cap** (limbs are procedural), and extreme ball volume is a supported play style (see `docs/game-design.md`, Ball types). Domain: `hityourshot.app`. This file stays as the record of the reasoning; new open items get a new numbered entry.
+**Status after the owner's decisions of 2026-11-15 (two rounds): everything is decided.** Round 2 accepted every remaining proposal as written, with two changes: item 7 has **no cap** (limbs are procedural), and extreme ball volume is a supported play style (see `docs/game-design.md`, Ball types). Domain: `hityourshot.app`. This file stays as the record of the reasoning; new open items get a new numbered entry. Since 2026-12-09: item 19 (the portal round) is decided, item 20 (catch upgrades) is open.
 
 ---
 
@@ -232,3 +232,37 @@ Not in Part 2, raised by the analysis. **Proposal:** when a round ends, a panel 
 **Why:** the round needs to end with a result the player reads in two seconds and a spend decision with no navigation. This panel is also the only place where the game speaks (design rules section 10) and where the rewarded ×2 lives.
 
 **Cost:** one panel. **If no:** the round timer simply resets, and the player misses the one moment of reflection that makes the loop feel like a game.
+
+## 19. New proposal: the portal round
+
+**Decided 2026-12-09: yes, with all of the lead's recommendations** (`docs/decisions.md` 2026-12-09).
+
+Raised by the owner. **Proposal:** a still basket, a 3-second shoot without aiming, the basket as a portal, and a catch scene where the
+scored balls fall out in their order at the place they went in, with combos for catches in a row.
+
+**Why:** the game gets a part the player plays, not only watches; accuracy pays twice (more hits, and hits closer to the middle); more
+limbs mean a rain of balls, which shows off the limb surprise; the goal and the hole can be portals too.
+
+**Risks and how the rules answer them:**
+
+- Idle players expect progress without skill. A scored ball pays as before; catching only adds a bonus.
+- Late in the game hundreds of balls score. At most `maxFallingBalls` fall at once; the rest wait in the portal.
+- With perfect accuracy every ball falls in the middle and the catch needs no movement. Accepted for now: it is the reward for a maxed
+  card. Catch upgrades or variety are item 20.
+- The swoosh plays every round. It stays under a second each way.
+
+**Cost:** large, several pull requests: the engine (a still target, the crossing point, a catch module for the drop schedule, the
+streak and the bonus), the store (round phases), the simulator and a new balance, the play field (portal look, swoosh, catch scene,
+basket drag), the test panel. **If no:** the current round stays.
+
+## 20. New proposal: upgrades for the catch
+
+**Open.** The owner asked for this to be decided later, on its own (2026-12-09).
+
+**Proposal:** none in the first build of the portal round. After the owner has played it, decide between a fourth card that widens the
+catch basket, a light magnet that pulls near balls toward the basket, or nothing.
+
+**Why:** the catch has to be played first to know whether it is too hard, too easy or right. A fourth card also changes the layout of the
+cards and the balance.
+
+**Cost:** a card and two numbers in `balance.json` each. **If no:** accuracy stays the only upgrade that makes catching easier.
