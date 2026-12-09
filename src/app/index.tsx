@@ -21,6 +21,9 @@ import { ShopSheet } from '@/features/shop/ShopSheet';
 import { useGame } from '@/store/game';
 import { border, colors, drop, motion, radius, vgrad } from '@/ui/theme';
 
+// Development builds only: the FPS meter (switched on in the test panel). A require behind __DEV__ so store builds leave it out.
+const FpsOverlay: React.ComponentType | null = __DEV__ ? (require('@/dev/FpsMeter') as typeof import('@/dev/FpsMeter')).FpsOverlay : null;
+
 /** The cards take the bottom 30% of the usable height (design rules section 6), never less than the cards need. */
 const CARDS_MIN_HEIGHT = 236;
 const CARDS_FRACTION = 0.3;
@@ -77,6 +80,7 @@ export default function Home() {
       <OfferStack top={insets.top + OFFERS_TOP} />
       <ShopSheet visible={shopOpen} onClose={() => setShopOpen(false)} />
       <OfflinePanel />
+      {FpsOverlay ? <FpsOverlay /> : null}
     </View>
   );
 }

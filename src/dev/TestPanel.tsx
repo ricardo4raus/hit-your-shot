@@ -1,7 +1,7 @@
 /**
  * Test panel at the bottom of settings, development builds only (`__DEV__`; never in a store build). docs/dev-notes.md "Test panel".
- * Instant round, the simulator's bot playing many rounds and buying, and money for jumping ahead. Developer text, so English labels
- * here instead of src/content/strings.ts.
+ * Instant round, the simulator's bot playing many rounds and buying, money for jumping ahead, and the switch of the FPS meter
+ * (FpsMeter.tsx). Developer text, so English labels here instead of src/content/strings.ts.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,6 +11,7 @@ import { useGame } from '@/store/game';
 import { AppText, OutlinedText, StickerButton, border, colors, radius, space } from '@/ui';
 
 import { autoPlay, instantRound, stopAutoPlay } from './autoplay';
+import { useFpsSwitch } from './FpsMeter';
 
 const ROUND_COUNTS = [10, 100, 1000] as const;
 const MONEY_STEPS = [
@@ -20,6 +21,7 @@ const MONEY_STEPS = [
 
 export function TestPanel() {
   const [running, setRunning] = useState(false);
+  const fpsOn = useFpsSwitch((s) => s.on);
   const [note, setNote] = useState('Rounds here skip the animation and use the simulator bot’s aim.');
 
   // Closing Settings (or Start over, which closes it) stops a running auto-play at its next yield.
@@ -72,6 +74,7 @@ export function TestPanel() {
           <StickerButton key={m.label} title={m.label} color={colors.good} size="sm" disabled={running} onPress={() => addMoney(m.amount)} outerStyle={styles.cell} />
         ))}
       </View>
+      <StickerButton title={fpsOn ? 'Hide FPS meter' : 'Show FPS meter'} color={colors.blue} size="sm" onPress={useFpsSwitch.getState().toggle} />
       <AppText variant="body" color={colors.onPanelSoft}>
         {note}
       </AppText>

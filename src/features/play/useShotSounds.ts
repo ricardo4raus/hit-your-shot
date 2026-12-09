@@ -5,7 +5,8 @@
  * timer. Repeats of the same sound are thinned before they are queued (one per time slot), and the audio service rate-limits again, so
  * hundreds of shots per second stay cheap. Bounces come from the segment boundaries of each ShotResult: near the hoop ring or the board is
  * the rim, low is the floor, anything else (walls, ceiling) sounds like the floor too. The round's end lets the last balls land for a
- * moment, then everything is dropped; a new round, leaving the round or unmounting clears the queue.
+ * moment, then everything is dropped; a new round, leaving the round or unmounting clears the queue. In the portal round the swoosh into
+ * the catch scene leaves the court behind: the misses still bouncing there go quiet with it.
  * Mounted once by the play field. Owner of this file: the "audio" agent.
  */
 import { useEffect } from 'react';
@@ -212,6 +213,7 @@ export function useShotSounds(): void {
     const scheduler = createScheduler();
     const offShots = onShots(scheduler.onBatch);
     const offStore = useGame.subscribe((s, prev) => {
+      if (s.stage === 'catch' && prev.stage !== 'catch') scheduler.reset();
       if (s.round === prev.round) return;
       if (s.round?.startedAt !== prev.round?.startedAt) scheduler.reset();
       else if (s.round?.finished && !prev.round?.finished) scheduler.ended();

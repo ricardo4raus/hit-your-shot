@@ -8,6 +8,7 @@
  *     npx tsx tools/screenshot.ts --skip-export   reuse the last dist/ export
  *     npx tsx tools/screenshot.ts --chrome "C:/path/to/chrome.exe"
  *     npx tsx tools/screenshot.ts --dist dist-a --out shots-a --port 8801   parallel runs (one per agent) must not share these
+ *     npx tsx tools/screenshot.ts --catch      the portal round: needs "enabled": true in balance.json's catch block (never committed)
  *
  * Nothing here is part of the app. The export goes to dist/ (ignored), CanvasKit is copied into public/ (ignored).
  */
@@ -100,6 +101,11 @@ async function main(): Promise<void> {
     await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'load', timeout: 90_000 });
     await page.waitForSelector('canvas', { timeout: 60_000 });
     await new Promise((r) => setTimeout(r, 800));
+    if (flag('catch')) {
+      await catchRounds(page);
+      console.log(`written: ${out}`);
+      return;
+    }
     await page.screenshot({ path: join(out, '01-idle.png') });
 
     // Aim a little to the right, then press Play.
@@ -149,6 +155,122 @@ async function main(): Promise<void> {
     await browser.close();
     server.close();
   }
+}
+
+type Page = Awaited<ReturnType<Awaited<ReturnType<typeof puppeteer.launch>>['newPage']>>;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * The portal round (`--catch`; needs "enabled": true in the catch block of balance/balance.json for the export, never committed): the
+ * portal hoop, a strip of frames through the swoosh with the finger sweeping the basket, the first catch's hint, the result; then again
+ * with a save of eight arms and high upgrades for a dense rain. Times come from balance.json; the portal opens a little after the shoot.
+ */
+async function catchRounds(page: Page): Promise<void> {
+  const bal = JSON.parse(readFileSync(join(root, 'balance/balance.json'), 'utf8')) as {
+    shootSeconds: number;
+    catch: {
+      enabled: boolean;
+      portalDelaySec: number;
+      swooshSec: number;
+      maxSeconds: number;
+      fallSec: number;
+      firstDropDelaySec: number;
+    };
+  };
+  if (!bal.catch.enabled) throw new Error('--catch needs "enabled": true in the catch block of balance/balance.json');
+  const shootMs = bal.shootSeconds * 1000;
+  const catchMs = (bal.catch.firstDropDelaySec + bal.catch.maxSeconds + bal.catch.fallSec + 1.5) * 1000;
+  let fingerX = WIDTH / 2;
+  const fingerY = HEIGHT * 0.8;
+
+  /** Sweeps the pointer to x over a few moves (the basket follows the finger's x). Mouse events: the web build's gesture handler takes
+   * pointer events, and puppeteer's touch events did not reach it. */
+  async function sweep(to: number): Promise<void> {
+    await page.mouse.move(to, fingerY, { steps: 4 });
+    fingerX = to;
+  }
+
+  async function round(tag: string, frames: { at: number; name: string }[]): Promise<void> {
+    const play = await page.$('[aria-label="Play"], [aria-label="Play again"]');
+    if (!play) throw new Error('play button not found');
+    await play.tap();
+    const start = Date.now();
+    let touching = false;
+    for (const f of frames) {
+      const due = start + f.at;
+      // While waiting, from the end of the shoot on, the finger sweeps left and right.
+      while (Date.now() < due - 120) {
+        if (Date.now() - start > shootMs + 600) {
+          if (!touching) {
+            await page.mouse.move(fingerX, fingerY);
+            await page.mouse.down();
+            touching = true;
+          }
+          // Small sweeps around the middle, where accurate balls fall: some caught, some dropped.
+          await sweep(fingerX < WIDTH / 2 ? WIDTH * 0.6 : WIDTH * 0.4);
+        }
+        await wait(60);
+      }
+      await wait(Math.max(0, due - Date.now()));
+      await page.screenshot({ path: join(out, `${tag}-${f.name}.png`) });
+    }
+    if (touching) await page.mouse.up();
+  }
+
+  // A first round that scores: some accuracy, still a new player (the first catch shows its hint).
+  await seedSave(page, { accuracy: 12 });
+  await page.screenshot({ path: join(out, 'c01-idle.png') });
+  const swooshAt = shootMs + bal.catch.portalDelaySec * 1000;
+  const frames: { at: number; name: string }[] = [
+    { at: shootMs * 0.5, name: 'shoot' },
+    { at: shootMs * 0.85, name: 'shoot2' },
+  ];
+  // The swoosh in: the portal opens after the later of the shoot's end and the last hit, so a strip of frames around it.
+  for (let i = 0; i < 12; i++)
+    frames.push({
+      at: swooshAt + i * 120,
+      name: `swoosh-${String(i).padStart(2, '0')}`,
+    });
+  for (let i = 0; i < 6; i++) frames.push({ at: swooshAt + 1600 + i * 500, name: `rain-${i}` });
+  frames.push({ at: swooshAt + catchMs + 400, name: 'back' });
+  frames.push({ at: swooshAt + catchMs + 1600, name: 'result' });
+  await round('c02', frames);
+
+  // A dense rain: eight arms, high accuracy and fire rate.
+  await seedSave(page, { accuracy: 30, fireRate: 30, limbs: 8 });
+  const dense: { at: number; name: string }[] = [{ at: shootMs * 0.7, name: 'shoot' }];
+  for (let i = 0; i < 10; i++)
+    dense.push({
+      at: swooshAt + 900 + i * 400,
+      name: `rain-${String(i).padStart(2, '0')}`,
+    });
+  dense.push({ at: swooshAt + catchMs + 1600, name: 'result' });
+  await round('c03', dense);
+}
+
+/** Edits the basketball sport in the saved game (upgrade levels, arms), then reloads so the game starts from it. */
+async function seedSave(page: Page, seed: { accuracy?: number; fireRate?: number; limbs?: number }): Promise<void> {
+  await page.evaluate((sd: { accuracy?: number; fireRate?: number; limbs?: number }) => {
+    const key = 'hit-your-shot/save';
+    const file = JSON.parse(localStorage.getItem(key) ?? '{}');
+    const s = file.state.sports.basketball;
+    if (sd.limbs) {
+      s.limbs = sd.limbs;
+      s.limbBalls = new Array(sd.limbs).fill(s.limbBalls[0]);
+    }
+    if (sd.accuracy !== undefined) s.upgrades.accuracy = sd.accuracy;
+    if (sd.fireRate !== undefined) s.upgrades.fireRate = sd.fireRate;
+    localStorage.setItem(key, JSON.stringify(file));
+    // The app saves again when the page goes away; keep this edited save for the reload.
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k !== key) setItem.call(this, k, v);
+    };
+  }, seed);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('canvas', { timeout: 60_000 });
+  await wait(1500);
 }
 
 main().catch((e) => {
