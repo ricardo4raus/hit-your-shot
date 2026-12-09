@@ -81,7 +81,7 @@
     "perUpgradeTier": 1,
     "perNewBall": 1,
     "perBestRoundDecade": 1,
-    "bestRoundFirstDecade": 3000
+    "bestRoundFirstDecade": 30000
   },
   "mastery": {
     "incomeBonusPerSport": 0.1
