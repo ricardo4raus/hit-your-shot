@@ -293,17 +293,6 @@ export function CatchScene({ width, height, sportId, swoosh, pivotX, pivotY, red
                 <BasketBack b={basketPaths} />
               </Group>
               <BallPaint
-                ink={dropInk}
-                shade={dropShade}
-                body={dropBody}
-                light={dropLight}
-                spec={dropSpec}
-                seam={dropSeam}
-                patch={dropPatch}
-                look={look}
-                opacity={0.6}
-              />
-              <BallPaint
                 ink={ballInk}
                 shade={ballShade}
                 body={ballBody}
@@ -331,6 +320,18 @@ export function CatchScene({ width, height, sportId, swoosh, pivotX, pivotY, red
                   </>
                 ) : null}
               </Group>
+              {/* A dropped ball falls past the basket's rim, in front of it. */}
+              <BallPaint
+                ink={dropInk}
+                shade={dropShade}
+                body={dropBody}
+                light={dropLight}
+                spec={dropSpec}
+                seam={dropSeam}
+                patch={dropPatch}
+                look={look}
+                opacity={0.6}
+              />
               <PortalRimFront p={world} />
               <Path path={ring} color={fx.spark} opacity={0.9} />
               <Path path={spark} color={fx.gold} />

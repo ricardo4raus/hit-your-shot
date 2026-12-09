@@ -199,10 +199,14 @@ export interface BasketPaths {
   numberY: number;
 }
 
+/** The basket band's width (points). */
+const BAND_W = 7;
+
 /** The basket around x = 0: the opening's ellipse at the rim, the body down to the floor. */
 export function buildBasket(L: CatchLayout): BasketPaths {
   const M = () => Skia.PathBuilder.Make();
-  const top = L.basketHalf + 8;
+  // The band is stroked on the opening's ellipse: its inner edge is the judged opening (L.basketHalf), so what looks caught is caught.
+  const top = L.basketHalf + BAND_W / 2;
   const low = L.basketHalf * 0.84 + 4;
   const ry = 9;
   const y0 = L.rimY;
@@ -249,7 +253,7 @@ export function buildBasket(L: CatchLayout): BasketPaths {
     bodyDark: bodyDark.detach(),
     holes: holes.detach(),
     bandFront: bandFront.detach(),
-    bandW: 7,
+    bandW: BAND_W,
     numberY: y0 + BASKET_H * 0.6,
   };
 }
