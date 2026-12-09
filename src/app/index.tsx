@@ -1,9 +1,10 @@
 /**
  * The one screen (docs/design-rules.md section 6, revised 2026-11-16): the play field fills the whole screen, seen from behind the
- * character. The money box sits top left, attached to the screen's left edge. The three upgrade cards sit over the bottom 30% between rounds and slide away while a round
- * plays; above them, between rounds, the play button and the last round's result (features/round/RoundControls.tsx). The shop is a
- * sheet, the offline panel appears on return. Rewarded-ad offers pop in on the left under the top bar (features/offers/OfferStack.tsx). The cards sit on a navy tray that belongs to the arena (art direction "polished arcade",
- * 2026-11-22): a gradient lit from above, rounded top corners, the ink edge and a light line under it.
+ * character. The money box sits top left, attached to the screen's left edge. The three upgrade cards sit over the bottom 30% between
+ * rounds and slide away while a round plays; above them, between rounds, the play button and the last round's result
+ * (features/round/RoundControls.tsx). The shop is a sheet, the offline panel appears on return. Rewarded-ad offers pop in on the left
+ * under the top bar (features/offers/OfferStack.tsx). The cards sit on a navy tray that belongs to the arena (art direction "polished
+ * arcade", 2026-11-22): a gradient lit from above, rounded top corners, the ink edge and a light line under it.
  */
 import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
@@ -14,7 +15,7 @@ import { UpgradeCards } from '@/features/cards/UpgradeCards';
 import { OfferStack } from '@/features/offers/OfferStack';
 import { OfflinePanel } from '@/features/offline/OfflinePanel';
 import { PlayField } from '@/features/play/PlayField';
-import { TopBar } from '@/features/play/TopBar';
+import { TOP_BAR_HEIGHT, TopBar } from '@/features/play/TopBar';
 import { RoundControls } from '@/features/round/RoundControls';
 import { ShopSheet } from '@/features/shop/ShopSheet';
 import { useGame } from '@/store/game';
@@ -23,10 +24,8 @@ import { border, colors, drop, motion, radius, vgrad } from '@/ui/theme';
 /** The cards take the bottom 30% of the usable height (design rules section 6), never less than the cards need. */
 const CARDS_MIN_HEIGHT = 236;
 const CARDS_FRACTION = 0.3;
-/** The offer stack starts under the top bar (money box and settings button). */
-const OFFERS_TOP = 68;
-/** The top bar's height under the safe area's top inset. */
-const TOP_BAR_HEIGHT = 64;
+/** The offer stack starts under the top bar (money box and settings button), past the bar's drop shadow. */
+const OFFERS_TOP = TOP_BAR_HEIGHT + 12;
 
 export default function Home() {
   // The screen's own size, measured: on Android the window size leaves out the system bar the app draws under (edge to edge), which
@@ -67,8 +66,8 @@ export default function Home() {
   return (
     <View style={styles.root} onLayout={onLayout}>
       <PlayField width={width} height={height} />
-      <View style={[styles.top, { height: insets.top + TOP_BAR_HEIGHT }]} pointerEvents="box-none">
-        <TopBar inset={insets.top} />
+      <View style={[styles.top, { top: insets.top }]} pointerEvents="box-none">
+        <TopBar />
       </View>
       <Animated.View style={[styles.cards, { height: cardsHeight, paddingBottom: insets.bottom }, cardsStyle]} pointerEvents={playing ? 'none' : 'auto'}>
         <UpgradeCards onOpenShop={() => setShopOpen(true)} />
@@ -84,7 +83,7 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sky },
-  top: { position: 'absolute', top: 0, left: 0, right: 0 },
+  top: { position: 'absolute', left: 0, right: 0, height: TOP_BAR_HEIGHT },
   cards: {
     position: 'absolute',
     left: 0,

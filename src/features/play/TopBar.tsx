@@ -11,27 +11,28 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { strings } from '@/content/strings';
 import { selectMoney, useGame } from '@/store/game';
-import { Money, RoundButton, border, colors, depth, drop, moneyPulse, shade, space, touch, vgrad } from '@/ui';
+import { Money, RoundButton, border, colors, depth, drop, moneyPulse, radius, shade, space, touch, vgrad } from '@/ui';
 import { GearGlyph } from '@/ui/glyphs';
 
 /** The money box's face: darker than the tray navy, lit a little from the top. */
 const BOX_TOP = colors.panelDeep;
 const BOX_LOW = shade(colors.panelDeep, -0.35);
 const BOX_LIP = shade(colors.panelDeep, -0.6);
-const BOX_RADIUS = 18;
-const BOX_MIN_WIDTH = 140;
+const BOX_RADIUS = radius.button;
+/** Wide enough for "999.99K", so the box's right end stays put while the money counts within K, M, B or T. */
+const BOX_MIN_WIDTH = 156;
+/** Room right of the digits for the pop on a hit (scale 1.12). */
+const BOX_PAD_RIGHT = 18;
 
-export interface TopBarProps {
-  /** The safe area's top inset: the bar sits under it. */
-  inset: number;
-}
+/** Where the top bar ends, under the safe area's top inset: its margin and the 48 pt row (money box, settings button). */
+export const TOP_BAR_HEIGHT = space.sm + touch.min;
 
-export function TopBar({ inset }: TopBarProps) {
+export function TopBar() {
   const money = useGame(selectMoney);
   const router = useRouter();
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: moneyPulse.value }] }));
   return (
-    <View style={[styles.row, { top: inset + space.sm }]} pointerEvents="box-none">
+    <View style={styles.row} pointerEvents="box-none">
       <View style={styles.box}>
         <View style={styles.face}>
           <Animated.View style={pop}>
@@ -49,6 +50,7 @@ export function TopBar({ inset }: TopBarProps) {
 const styles = StyleSheet.create({
   row: {
     position: 'absolute',
+    top: space.sm,
     left: 0,
     right: 0,
     flexDirection: 'row',
@@ -75,7 +77,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'center',
     paddingLeft: space.md,
-    paddingRight: 18,
+    paddingRight: BOX_PAD_RIGHT,
     borderTopRightRadius: BOX_RADIUS - border.width,
     borderBottomRightRadius: BOX_RADIUS - border.width,
     backgroundColor: BOX_LOW,
