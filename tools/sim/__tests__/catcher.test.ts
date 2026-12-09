@@ -85,10 +85,10 @@ describe('catch models', () => {
 
 describe('roundWallSec', () => {
   it('is the shoot alone without a catch', () => {
-    const state = createInitialState(balance, 0, 1);
-    const r = playRound(state, balance, rng(), 4);
-    expect(balance.catch.enabled).toBe(false);
-    expect(r.seconds).toBe(balance.shootSeconds);
+    const off = { ...balance, catch: { ...balance.catch, enabled: false } };
+    const state = createInitialState(off, 0, 1);
+    const r = playRound(state, off, rng(), 4);
+    expect(r.seconds).toBe(off.shootSeconds);
     expect(r.catchState).toBeNull();
   });
 
@@ -104,7 +104,8 @@ describe('roundWallSec', () => {
     expect(roundWallSec(b, late, plan)).toBeCloseTo(portalOpensAt(late, b) + plan.endsAt + b.catch.swooshSec, 12);
     expect(roundWallSec(b, late, plan)).toBeCloseTo(b.shootSeconds + 0.4 + b.catch.portalDelaySec + plan.endsAt + b.catch.swooshSec, 12);
     expect(roundWallSec(b, { ...late, hits: 0 }, null)).toBe(b.shootSeconds);
-    expect(roundWallSec(balance, late, plan)).toBe(balance.shootSeconds);
+    const off = { ...b, catch: { ...b.catch, enabled: false } };
+    expect(roundWallSec(off, late, plan)).toBe(off.shootSeconds);
   });
 });
 

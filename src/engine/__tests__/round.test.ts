@@ -168,8 +168,8 @@ describe('dueShots', () => {
 
   it('30 limbs at a high rate, ticked at 30 Hz over a whole round, fire floor(rate × seconds) shots each under the cap', () => {
     const limbs = 30;
-    // A fire-rate level far above the shop's maximum: about 47 shots per second per limb, about 1400 per second in total.
-    const level = 300;
+    // A fire-rate level far above the shop's maximum: about 48 shots per second per limb, about 1400 per second in total.
+    const level = 180;
     const state = withLimbs(limbs, foam.id, { upgrades: { accuracy: 0, fireRate: level, income: 0 } });
     const rate = shotsPerSec(balance, level, foam);
     expect(rate).toBeGreaterThan(40);

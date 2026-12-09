@@ -5,9 +5,9 @@ Art direction, interface rules, motion rules and the writing voice for the game.
 The one-sentence version: **a lit, saturated arcade world, thick outlines, chunky shaded shapes, satisfying feedback, deadpan jokes, and at least one deliberately odd choice on every screen.**
 
 > **The portal round (owner, 2026-12-09)** adds a swoosh through the hoop and a catch scene, and removes the aim drag and the moving
-> target (`docs/game-design.md` Part 1). The rows and loops below about the aim and the moving target describe the current build. The catch
-> scene's layout, the swoosh (an exception to "the camera never moves", with a Reduce Motion fallback), the combo feedback and the catch
-> haptics are added here as a proposal before the play field is built (`docs/STATUS.md`, step 4).
+> target (`docs/game-design.md` Part 1). The loops below about the moving target describe the build before it. The catch scene's
+> layout, the swoosh (an exception to "the camera never moves", with a Reduce Motion fallback), the combo feedback and the catch haptics
+> are in section 9.1, a lead proposal (2026-12-09) the owner may overrule.
 >
 > **Art direction revised 2026-11-22 (owner).** The first look (flat fills, pastel haze, no gradients, no shadows, one saturated hue) read as amateur and boring next to the games on the charts. The owner asked to change everything in the visual review: sections 1, 3, 4, 9, 11, 12 and 14 below are rewritten for the new "polished arcade" look. The deadpan voice, the outline, the fonts and the rules about the limbs stay.
 
@@ -132,7 +132,8 @@ Everything the player does gets a reaction within 100 ms. Everything the game do
 | Moment | What happens | Timing |
 |---|---|---|
 | Press a button | scales to 0.96 | 90 ms down, 160 ms up, spring with slight overshoot |
-| Drag the aim line | the perfect arc follows the finger with no smoothing; the two spread arcs follow | immediate |
+| Aim guide (portal round) | no drag: the perfect arc to the middle of the hoop, its dots flowing, the two spread arcs beside it | always on between rounds and in the shoot |
+| Drag the basket (catch) | the catch basket follows the finger's sideways position with no smoothing | immediate |
 | Ball leaves the hand | ball stretches 1.15 along the direction of travel for 2 frames | 40 ms |
 | Hit | the net swishes (350 ms), a bright flash at the rim, a burst of sparks that falls and fades, a short popup word in the display font ("SWISH!", streak words), the money counter pops 1.12, the swish sound. **No coin rising from the hoop** (owner 2026-11-22: it looked odd) | under 700 ms |
 | Hit streak | at streak thresholds a bigger word, the balls get a fire trail, a light screen shake, a crowd cheer | under 600 ms |
@@ -153,6 +154,38 @@ Rules:
 - Haptics: light tap on button press, a soft "tick" per hit, one medium on a new best round, one heavy when a character walks in. Never per shot; shots are too frequent.
 
 **Why:** generated games animate everything the same way (ease-in-out, 300 ms, forever pulsing), which turns motion into noise. A few distinct, short, physical reactions make the game feel like it has weight. The confetti budget is a budget on purpose: a celebration you see every minute is not a celebration.
+
+### 9.1 The catch scene (lead proposal 2026-12-09, owner may overrule)
+
+The portal round's second scene (`docs/game-design.md` "Round flow"). Built in `src/features/catch/`.
+
+- **The hoop is a portal.** When the catch is on, a slow green swirl fills the ring and brightens on a hit. A scored ball shrinks into it
+  where it crossed instead of dropping through the net. The swish, the flash, the sparks, the word and the money pop stay.
+- **Layout.** The portal is the top of the screen: a wide orange rim seen from below, the same green swirl inside, as wide as the fall
+  width, just under the money box. The catch basket stands at the bottom on a strip of the court's wood. Between them is open air for the
+  rain. The money box stays; nothing else is on screen (no timer, no score, no cards). The settings button is hidden from the end of
+  the shoot until the round's result (lead 2026-12-09): the drag uses the whole screen, and a stray tap must not leave the catch.
+- **The other dimension** is a deep green room (green, because the orange ball pops on it and no other screen uses it), lit only by the
+  portal: a warm cone of light falls from the ring to the floor, the corners fall off into a dark vignette. Every shape keeps the ink
+  outline and three tones. **The odd choice:** the court's painted key and three-point arc hang on the back wall, crooked, as if they fell
+  through the portal too.
+- **The basket** is a chunky ball bin in the jersey red with a cream rim band and dark slats, lit from the upper left. Its opening is
+  `catch.basketHalfWidth` of the fall width on each side. The combo count is painted on its front in the display font, like the number on
+  the jersey; it is blank at 0.
+- **The swoosh** takes `catch.swooshSec` (0.6 s) each way. In: the court zooms into the hoop, speeding up (ease-in), while the catch
+  scene grows out of the hoop's spot and fades in. Back: the reverse with ease-out, the cards sliding back at the same time. It is the one
+  exception to "the camera never moves". **Reduce Motion:** a crossfade in half the time, no zoom.
+- **A catch:** the ball sinks into the basket with a small ring and a few sparks, the basket dips 4 pt, the count goes up by one, the
+  swish sound. **A combo step** (the multiplier goes up, `catch.combo`): a popup word over the basket, "COMBO ×1.5", and the crowd cheer.
+  At most two words on screen. **A drop:** the ball falls past the rim and fades, the count goes back to blank, the floor sound. No word,
+  no shake: a drop is information, not a punishment.
+- **The first catch** after each app start shows the hand sliding left and right with "DRAG TO CATCH" over the basket until the first
+  touch (lead 2026-12-09); without a touch it shows again on the next catch.
+  "DRAG TO AIM" is gone with the aim.
+- **Haptics:** the store's soft tick on catches (throttled, about one per 90 ms). Nothing per ball beyond that, nothing on a drop.
+
+**Why:** the catch has to read in a glance at four seconds of rain, so the scene is the ball, the basket and one number. The green room
+is the arena's opposite, so the swoosh feels like going somewhere. The count on the basket sits where the eyes already are.
 
 ## 10. Writing voice
 

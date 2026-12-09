@@ -85,9 +85,15 @@ describe('instant round', () => {
   it('a throw during the round pays nothing and leaves the state as it was', () => {
     const before = useGame.getState().state;
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const status = useGame.getState().actions.devPlayRoundNow(() => {
-      throw new Error('aim broke');
-    });
+    // The aim is asked only with the catch off (the portal round shoots straight); the catcher is asked when balls scored.
+    const status = useGame.getState().actions.devPlayRoundNow(
+      () => {
+        throw new Error('aim broke');
+      },
+      () => {
+        throw new Error('catcher broke');
+      },
+    );
     warn.mockRestore();
     expect(status).toEqual({ ok: false, error: 'failed' });
     expect(useGame.getState().state).toBe(before);

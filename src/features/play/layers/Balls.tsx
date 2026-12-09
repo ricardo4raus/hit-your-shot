@@ -4,7 +4,8 @@
  * Per ball, all batched into a few paths per group: a short tapered motion trail when it moves fast, a fire trail and halo while the
  * shooter is on a hit streak, the ball itself (ballLook.tsx) with markings turning with its spin, a squash on a floor bounce. A missed
  * ball shrinks away soon after its first floor contact so the court never fills with lingering balls (visual only: the engine's timing
- * is untouched). Two shadow paths on the floor: a wide soft one that shrinks as the ball rises, and a dark contact one near the floor.
+ * is untouched). In the portal round a scored ball sinks into the portal: from the moment it crosses the rim it stays there and shrinks
+ * to nothing in SINK_SEC (2026-12-09). Two shadow paths on the floor: a wide soft one that shrinks as the ball rises, and a dark contact one near the floor.
  * Owner of this file: the "juice" agent.
  */
 import { Path, Skia, type SkPath } from '@shopify/react-native-skia';
@@ -30,6 +31,8 @@ export interface BallRec {
   fire: number;
   /** Radians per second the markings turn; the sign is the direction. */
   spin: number;
+  /** Round seconds when it goes into the portal and shrinks away there (portal round hits); a large number for none. */
+  sink: number;
 }
 
 export const SEG = 9;
@@ -37,6 +40,8 @@ export const SEG = 9;
 export const FADE_SEC = 0.32;
 /** How long after its first floor contact a missed ball starts fading. */
 export const FADE_DELAY_SEC = 0.12;
+/** A scored ball shrinks into the portal over this many seconds. */
+export const SINK_SEC = 0.14;
 /** Motion trail length in seconds of flight, and the screen speed (ball radii per trail length) below which none is drawn. */
 const TRAIL_SEC = 0.045;
 const TRAIL_MIN = 1.4;
@@ -107,13 +112,18 @@ export function useBallFrame(args: { clock: SharedValue<number>; balls: SharedVa
     const contact = Skia.PathBuilder.Make();
     for (let i = 0; i < list.length; i++) {
       const b = list[i]!;
-      const t = (nowMs - b.startMs) / 1000;
+      let t = (nowMs - b.startMs) / 1000;
       const seg = b.seg;
       const n = seg.length / SEG;
       if (n === 0 || t < seg[0]! || t >= b.end) continue;
-      // Shrinking away after a miss.
+      // Shrinking away after a miss, or into the portal where it crossed.
       let life = 1;
-      if (t > b.fadeAt) {
+      if (t >= b.sink) {
+        const u = (t - b.sink) / SINK_SEC;
+        if (u >= 1) continue;
+        t = b.sink;
+        life = (1 - u) * (1 - u);
+      } else if (t > b.fadeAt) {
         life = 1 - (t - b.fadeAt) / FADE_SEC;
         if (life <= 0) continue;
         life = life * (2 - life);

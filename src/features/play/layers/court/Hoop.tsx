@@ -2,6 +2,9 @@
  * The basketball hoop: a sturdy stanchion (floor base, padded pole, arm and brace, steel in three tones), a framed glass backboard with
  * a shine and a red shooter's square, a padded bottom edge, a three-tone rim split into a back half (behind the net) and a front half
  * (over it), and a tapering diamond-mesh net that swishes on a hit while the rim flashes. A soft shadow sits on the floor.
+ * In the portal round (balance.catch.enabled, 2026-12-09) the hoop is a portal: a slow green swirl fills the ring and the net's cone under
+ * it (features/catch/PortalSwirl.tsx, clipped to that shape, so it reads even though the rim is seen almost edge-on), seen through the
+ * net's strands, and its core brightens with the rim flash; the scored balls shrink into it (Balls.tsx) instead of dropping through the net.
  * Built once per camera around z = 0; the whole hoop slides sideways in one Group transform on the UI thread.
  * Outlines use the "ink stroke under the fill" trick: each part's faces are stroked in ink at twice the border width, then filled, so
  * only the silhouette keeps a line.
@@ -11,6 +14,8 @@ import { useMemo } from 'react';
 import { useDerivedValue } from 'react-native-reanimated';
 
 import type { SportDef } from '@/engine';
+import { PortalSwirl } from '@/features/catch/PortalSwirl';
+import { balance } from '@/store/game';
 import { border, colors } from '@/ui/theme';
 
 import { flatRatio, scaleAt, screenX, screenY, type Camera } from '../../camera';
@@ -42,6 +47,7 @@ export function Hoop({ def, cam, clock, phase, hits }: TargetLayerProps) {
     return [{ translateX: rimX }, { translateY: rimY }, { scaleX: 1 - 0.14 * k }, { scaleY: 1 + 0.38 * k }, { translateX: -rimX }, { translateY: -rimY }];
   });
   const glow = useDerivedValue(() => 0.55 * flash.value);
+  const portalOn = balance.catch.enabled;
   const b2 = 2 * border.width;
   return (
     <Group transform={slide}>
@@ -76,6 +82,11 @@ export function Hoop({ def, cam, clock, phase, hits }: TargetLayerProps) {
 
       <Path path={h.rimBack} color={colors.ink} style="stroke" strokeWidth={h.rimW + b2} strokeCap="round" />
       <Path path={h.rimBack} color={H.rimDark} style="stroke" strokeWidth={h.rimW} strokeCap="round" />
+      {portalOn ? (
+        <Group clip={h.portalShape}>
+          <PortalSwirl cx={rimX} cy={h.portalCy} rx={h.rimRx * 1.05} ry={h.portalRy} clock={clock} glow={flash} />
+        </Group>
+      ) : null}
       <Group transform={netTransform}>
         <Path path={h.netBack} color={H.netBack} style="stroke" strokeWidth={h.netW} strokeCap="round" />
         <Path path={h.netFront} color={colors.ink} style="stroke" strokeWidth={h.netW + 2} strokeCap="round" strokeJoin="round" />
@@ -120,6 +131,13 @@ interface HoopPaths {
   rimLight: SkPath;
   rimAll: SkPath;
   rimW: number;
+  /** The ring's opening on screen: half width and half height of its ellipse. */
+  rimRx: number;
+  rimRy: number;
+  /** The portal's shape: the ring's opening and the net's cone under it, and the swirl's center and half height there. */
+  portalShape: SkPath;
+  portalCy: number;
+  portalRy: number;
   netBack: SkPath;
   netFront: SkPath;
   netW: number;
@@ -281,6 +299,25 @@ function buildHoop(def: SportDef, cam: Camera): HoopPaths {
   }
   const netW = Math.max(1.5, 0.022 * s);
 
+  // The portal's shape: the far half of the ring's ellipse, down the net's sides, the near half of the net's bottom ellipse.
+  const portalShape = M();
+  const bottomR = R * 0.6;
+  const bottomY = screenY(cam, cx, cy - NET_DROP);
+  const nArc = 24;
+  for (let i = 0; i <= nArc; i++) {
+    const a = -Math.PI / 2 + (Math.PI * i) / nArc;
+    const q = rimPt(a, cy, R);
+    if (i === 0) portalShape.moveTo(q.x, q.y);
+    else portalShape.lineTo(q.x, q.y);
+  }
+  for (let i = 0; i <= nArc; i++) {
+    const a = Math.PI / 2 + (Math.PI * i) / nArc;
+    const q = rimPt(a, cy - NET_DROP, bottomR);
+    portalShape.lineTo(q.x, q.y);
+  }
+  portalShape.close();
+  const topY = screenY(cam, cx, cy);
+
   // Soft contact shadows: under the stanchion base and under the board, pushed right by the key light from the upper left.
   const shadows: Spot[] = [floorSpot(cam, px + 0.1, 0.35, 1.0), floorSpot(cam, cx + 0.4, 0.5, 1.3)];
 
@@ -313,6 +350,11 @@ function buildHoop(def: SportDef, cam: Camera): HoopPaths {
     rimLight,
     rimAll,
     rimW,
+    rimRx: R * s,
+    rimRy: Math.abs(tilt) * R * s,
+    portalShape: portalShape.detach(),
+    portalCy: (topY + bottomY) / 2,
+    portalRy: (bottomY - topY) / 2 + Math.abs(tilt) * R * s,
     netBack: netBack.detach(),
     netFront: netFront.detach(),
     netW,

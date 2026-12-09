@@ -9,21 +9,28 @@
  * whole canvas on a streak milestone (not with Reduce Motion).
  * Drag left or right anywhere on the field to aim: the finger's position over the target plane is the aim point. The round is started
  * by the play button (features/round/RoundControls.tsx), not by the drag.
+ * The portal round (balance.catch.enabled, owner 2026-12-09): no aiming (no drag; the aim guide shows the fixed arc to the middle of the
+ * hoop with the spread), the hoop is a portal the scored balls sink into, and when the store's stage becomes 'catch' the court zooms into
+ * the hoop while the catch scene (features/catch/CatchScene.tsx) opens out of it, in balance.catch.swooshSec; back the other way when the
+ * round ends. Reduce Motion: a crossfade in half the time. Only one scene does per-frame work: the court's layers run on their own
+ * frame clock, which stops while the catch scene covers the screen; the catch scene's frame loop runs only while it is on screen.
  * Owner of this file: the "juice" agent (wiring only; each layer has its own owner).
  */
 import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
-import { Canvas, Group, useClock, useFont } from '@shopify/react-native-skia';
-import { useEffect, useMemo, useRef } from 'react';
+import { Canvas, Group, useFont } from '@shopify/react-native-skia';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { runOnJS, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import { cancelAnimation, Easing, runOnJS, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withTiming, type FrameInfo } from 'react-native-reanimated';
 
 import { ballDefOf, limbAnchors, limbRates, muzzleOffsets, spreadDeg, type ShotResult } from '@/engine';
 import { balance, useGame } from '@/store/game';
 import { onShots } from '@/store/shotBus';
 import { pulseMoneyAt } from '@/ui/feedback';
 
-import { makeCamera, worldZ, type Camera } from './camera';
+import { CatchScene } from '../catch/CatchScene';
+import { courtZoom } from '../catch/swoosh';
+import { makeCamera, screenX, screenY, worldZ, type Camera } from './camera';
 import { makePlanner, planShot, resetPlanner } from './fx/hitPlan';
 import { POP_FONT_SIZE, Popups, type PopRec } from './fx/Popups';
 import { useShakeTransform, type ShakeRec } from './fx/shake';
@@ -41,15 +48,20 @@ import { useShotSounds } from './useShotSounds';
 const MAX_HITS = 256;
 const MAX_POPS = 12;
 /**
- * Packed batch layout per shot: [end, r, fadeAt, fire, spin, segmentCount, then segmentCount × SEG numbers]. One flat array crosses to
- * the UI thread per tick.
+ * Packed batch layout per shot: [end, r, fadeAt, fire, spin, sink, segmentCount, then segmentCount × SEG numbers]. One flat array crosses
+ * to the UI thread per tick.
  */
-const HEAD = 6;
+const HEAD = 7;
 /** fadeAt for a ball that never fades early. */
 const NO_FADE = 1e9;
 const MAX_BALLS = balance.physics.maxBallsInFlight;
 /** Balls nearer than this in front of the shot origin are drawn over the character. */
 const NEAR_DEPTH = 0.35;
+/** The portal round: no aiming, the hoop is a portal, the catch scene follows the shoot. */
+const PORTAL = balance.catch.enabled;
+
+/** Which scene is on screen: the court, the catch scene, or the swoosh between them (both drawn). */
+type SceneView = 'court' | 'in' | 'catch' | 'out';
 
 export interface PlayFieldProps {
   width: number;
@@ -64,6 +76,10 @@ export function PlayField({ width, height }: PlayFieldProps) {
   const roundStartedAt = useGame((s) => s.round?.startedAt ?? 0);
   const roundPhase = useGame((s) => s.round?.targetPhase ?? 0);
   const playing = useGame((s) => s.phase === 'playing');
+  const stage = useGame((s) => s.stage);
+  const inCatch = PORTAL && playing && stage === 'catch';
+  // The basket takes the finger from the end of the shoot on, so a finger already down when the catch starts moves it.
+  const catchTouch = PORTAL && playing && stage !== 'shoot';
   // Each limb's shots per second and ball radius, as a string so the selector stays stable between purchases.
   const scheduleKey = useGame((s) => {
     const sport = s.state.sports[s.state.currentSport];
@@ -96,9 +112,21 @@ export function PlayField({ width, height }: PlayFieldProps) {
     return { period, first, radii };
   }, [scheduleKey]);
 
-  // Shared values the UI thread reads every frame.
-  const clock = useClock();
+  // Shared values the UI thread reads every frame. The court's clock (ms) ticks only while the court is on screen: every court layer
+  // reads it, so none of them does per-frame work while the catch scene covers the court. It adds up the frame steps instead of reading
+  // the time since the loop started: stopping the loop for a catch resets that, and the swirl and the hole would jump back.
+  const clock = useSharedValue(0);
+  const onCourtFrame = useCallback(
+    (info: FrameInfo) => {
+      'worklet';
+      clock.value += info.timeSincePreviousFrame ?? 0;
+    },
+    [clock],
+  );
+  const courtLoop = useFrameCallback(onCourtFrame, true);
   const reduced = useReducedMotion();
+  const [view, setView] = useState<SceneView>('court');
+  const swoosh = useSharedValue(0);
   const font = useFont(LilitaOne_400Regular, POP_FONT_SIZE);
   const fontRef = useRef(font);
   fontRef.current = font;
@@ -124,8 +152,48 @@ export function PlayField({ width, height }: PlayFieldProps) {
     scheduleSV.value = schedule;
   }, [schedule, scheduleSV]);
   useEffect(() => {
-    roundSV.value = { startMs: roundStartedAt, playing };
-  }, [roundStartedAt, playing, roundSV]);
+    // In the portal round the character stops shooting when the shoot ends.
+    roundSV.value = { startMs: roundStartedAt, playing: playing && (!PORTAL || stage === 'shoot') };
+  }, [roundStartedAt, playing, stage, roundSV]);
+
+  // The swoosh: into the catch when the store's stage becomes 'catch', back when the catch is over (the round's result, a reset).
+  useEffect(() => {
+    if (!PORTAL) return;
+    const full = balance.catch.swooshSec * 1000;
+    const duration = reduced ? full / 2 : full;
+    if (inCatch) {
+      setView('in');
+      swoosh.value = withTiming(1, { duration, easing: reduced ? Easing.linear : Easing.in(Easing.quad) }, (done) => {
+        if (done) runOnJS(setView)('catch');
+      });
+      return;
+    }
+    if (swoosh.value === 0) {
+      // Left before the swoosh in had moved (a reset at once): the court is back, nothing to animate. The queued swoosh in is cancelled
+      // so its end callback cannot switch the view to the catch after the round.
+      cancelAnimation(swoosh);
+      swoosh.value = 0;
+      setView('court');
+      return;
+    }
+    setView('out');
+    swoosh.value = withTiming(0, { duration, easing: reduced ? Easing.linear : Easing.out(Easing.quad) }, (done) => {
+      if (done) runOnJS(setView)('court');
+    });
+  }, [inCatch, reduced, swoosh]);
+  // The court stops its frame clock while the catch scene covers it, and the balls left behind (misses still bouncing) are gone.
+  useEffect(() => {
+    courtLoop.setActive(view !== 'catch');
+    if (view !== 'catch') return;
+    const clear = <T,>(list: T[]) => {
+      'worklet';
+      list.length = 0;
+      return list;
+    };
+    balls.modify(clear);
+    hits.modify(clear);
+    pops.modify(clear);
+  }, [view, courtLoop, balls, hits, pops]);
   useEffect(() => {
     resetPlanner(planner.current);
   }, [roundStartedAt]);
@@ -186,6 +254,8 @@ export function PlayField({ width, height }: PlayFieldProps) {
         packed[o++] = fadeAt;
         packed[o++] = plan.fire ? 1 : 0;
         packed[o++] = (Math.random() < 0.5 ? -1 : 1) * (5 + 6 * Math.random());
+        // Portal round: a scored ball goes into the portal where it crossed the sensor (the start of the segment after the hit).
+        packed[o++] = s.hit && PORTAL && n > 0 ? s.segments[n - 1]!.t0 : NO_FADE;
         packed[o++] = n;
         for (const g of s.segments) {
           packed[o++] = g.t0;
@@ -258,9 +328,10 @@ export function PlayField({ width, height }: PlayFieldProps) {
           const fadeAt = packed[p + 2]!;
           const fire = packed[p + 3]!;
           const spin = packed[p + 4]!;
-          const n = packed[p + 5]!;
+          const sink = packed[p + 5]!;
+          const n = packed[p + 6]!;
           const seg = packed.slice(p + HEAD, p + HEAD + n * SEG);
-          list.push({ startMs, seg, end, r, fadeAt, fire, spin });
+          list.push({ startMs, seg, end, r, fadeAt, fire, spin, sink });
           p += HEAD + n * SEG;
         }
         if (list.length > MAX_BALLS) list.splice(0, list.length - MAX_BALLS);
@@ -272,6 +343,13 @@ export function PlayField({ width, height }: PlayFieldProps) {
   const kind = useMemo(() => ballColors(sportId).kind, [sportId]);
   const ballFrame = useBallFrame({ clock, balls, cam, farDepth, nearDepth: ox + NEAR_DEPTH, kind });
   const shakeTransform = useShakeTransform(clock, shake, width, height, reduced);
+  // The court zooms into the hoop during the swoosh (catch/swoosh.ts). Reduce Motion: no zoom.
+  const pivotX = screenX(cam, cx, 0);
+  const pivotY = screenY(cam, cx, def.target.center.y, 0);
+  const zoomTransform = useDerivedValue(() => {
+    const s = reduced ? 1 : courtZoom(swoosh.value);
+    return [{ translateX: pivotX }, { translateY: pivotY }, { scale: s }, { translateX: -pivotX }, { translateY: -pivotY }];
+  });
 
   const pan = useMemo(
     () =>
@@ -291,10 +369,10 @@ export function PlayField({ width, height }: PlayFieldProps) {
   );
 
   const scene = { def, sportId, cam, width, height, clock };
-  return (
-    <GestureDetector gesture={pan}>
-      <View style={[styles.root, { width, height }]}>
-        <Canvas style={{ width, height }}>
+  const field = (
+    <View style={[styles.root, { width, height }]}>
+      <Canvas style={{ width, height }}>
+        <Group transform={zoomTransform}>
           <Group transform={shakeTransform}>
             <WorldLayer {...scene} />
             <BallShadows frame={ballFrame} />
@@ -307,10 +385,25 @@ export function PlayField({ width, height }: PlayFieldProps) {
             <BallGroup frame={ballFrame} depth="near" sportId={sportId} />
             <Popups font={font} pops={pops} clock={clock} cam={cam} def={def} width={width} reduced={reduced} />
           </Group>
-        </Canvas>
-      </View>
-    </GestureDetector>
+        </Group>
+      </Canvas>
+      {PORTAL ? (
+        <CatchScene
+          width={width}
+          height={height}
+          sportId={sportId}
+          swoosh={swoosh}
+          pivotX={pivotX}
+          pivotY={pivotY}
+          reduced={reduced}
+          active={view !== 'court'}
+          interactive={catchTouch}
+        />
+      ) : null}
+    </View>
   );
+  // The portal round has no aiming: no drag on the court.
+  return PORTAL ? field : <GestureDetector gesture={pan}>{field}</GestureDetector>;
 }
 
 /** The finger's screen x, read at the target's depth, is the aim point; the yaw follows from it. */

@@ -235,3 +235,15 @@ Part 1 (Core loop, Aiming, The target stands still, Round flow, Where a ball fal
 | A round settled by leaving otherwise counts like any round (rounds played, best round, best-round Trophies). | A partial round cannot beat a full one unfairly; one rule is simpler for the store. |
 | `catch.maxSeconds` limits the time from the first drop to the last; the delay before the first drop and the fall come on top. | One clear meaning for the number. |
 | The simulator gets catch models: an average catcher (balance is tuned for it), one that catches nothing (must still progress) and one that never moves the basket. | The never-moving catcher shows how much of the combo bonus is free for an accurate player. Pacing targets in `docs/analysis.md` stay; the shorter shoot earns fewer hits per round, so costs, offline earnings and the best-round Trophies need retuning. |
+
+## 2026-12-09, lead balance decisions for the portal round (owner may overrule)
+
+| Decision | Reason and notes |
+| --- | --- |
+| `shootSeconds` 3, the basketball hoop's motion amplitude 0, `catch.enabled` on. | Owner decisions of 2026-12-09, switched on with the catch scene. |
+| Base fire rate 1.4 → 2.3 shots per second: about 10 shots in round 1 with the foam ball (×1.35), about 6 hits. | Owner: 8 to 10 shots in the first round. |
+| Combo steps ×1 from 1, ×1.5 from 5, ×2 from 10, ×3 from 20 (cap). | First values; the simulator's average catcher earns about as much in bonuses as in hits. |
+| Best-round Trophies from $30K (was $3K); football unlocks at 20 Trophies (was 22). | Catch bonuses lift the best round; with the old threshold football was affordable at 38 min instead of 60 to 90. |
+| Pacing is tuned for the average catcher (2.5 lanes per second, misses 10%); a bot that catches nothing reaches the second limb at about 26 min instead of 14. | Catching is an upside, never a gate: the hits alone still carry the game. |
+| Offline earnings unchanged (5% of the last round's hit money per minute). | Not retuned yet: the trickle follows the hit money of the last round, which the new numbers change; to be checked after real play. |
+| Offers wait until the view has swooshed back from the catch. | The design keeps offers hidden until the court is back. |
