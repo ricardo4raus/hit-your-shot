@@ -208,11 +208,39 @@ describe('catch on', () => {
     const s = store();
     expect(s.stage).toBe('portal');
     expect(s.round!.shots).toBe(normal.shots);
+    // Every scheduled shot before the end fired, each once: every limb's next shot is past the end.
+    for (const at of s.round!.nextFireAt) expect(at).toBeGreaterThanOrEqual(s.round!.seconds);
     expect(s.round!.hits).toBeGreaterThan(0);
     expect(s.roundMoney).toBe(s.round!.money);
     // The late shots reach the catch: one drop per hit.
     advanceUntil(() => store().stage === 'catch');
     expect(store().catchPlan!.drops).toHaveLength(store().round!.hits);
+  });
+
+  it('a late backlog over the per-tick cap fires over several ticks before the portal', () => {
+    // Six limbs at the top fire rate: hundreds of shots in the shoot, far over maxShotsPerTick.
+    const st = store().state;
+    const b = st.sports.basketball;
+    const ball = b.limbBalls[0]!;
+    useGame.setState({
+      state: {
+        ...st,
+        sports: {
+          ...st.sports,
+          basketball: { ...b, limbs: 6, limbBalls: Array(6).fill(ball), upgrades: { ...b.upgrades, fireRate: balance.upgrades.maxLevel } },
+        },
+      },
+    });
+    actions().startRound();
+    jest.setSystemTime(Date.now() + balance.shootSeconds * 1000 + 500);
+    advance(TICK_MS);
+    expect(store().stage).toBe('shoot');
+    expect(store().round!.shots).toBe(balance.physics.maxShotsPerTick);
+    advanceUntil(() => store().stage !== 'shoot', 2000);
+    const r = store().round!;
+    expect(store().stage).toBe('portal');
+    expect(r.shots).toBeGreaterThan(3 * balance.physics.maxShotsPerTick);
+    for (const at of r.nextFireAt) expect(at).toBeGreaterThanOrEqual(r.seconds);
   });
 
   it('runs shoot → portal → catch, with one drop per hit', () => {

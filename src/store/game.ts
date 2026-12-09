@@ -446,9 +446,11 @@ export const useGame = create<GameStore>((set, get) => {
       if (t >= round.seconds) {
         // A late tick (the timers wait on the UI thread, which can stall for seconds on a slow device) still fires every shot that was
         // due before the end: without this a round whose first tick came after the shoot had no shots at all.
+        // A backlog over the per-tick cap takes more ticks: the shoot ends on the first late tick that fires fewer.
         const late = fireDue(state, round, lastShotTime(round.seconds), () => (balance.catch.enabled ? 0 : aim), true).round;
         flushShots();
         if (late !== round) set({ round: late, roundMoney: late.money });
+        if (late.shots - round.shots >= balance.physics.maxShotsPerTick) return;
         afterShoot(late);
         return;
       }
