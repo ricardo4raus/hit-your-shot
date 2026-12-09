@@ -2,6 +2,10 @@
 
 How the code is split, how the parts talk, and how several agents build it in parallel. Same shape as `neural-tycoon`; differences are called out.
 
+> **The portal round (owner, 2026-12-09) changes the round** described here: the basket stands still, there is no aim, the shoot lasts 3
+> seconds and is followed by a catch scene (`docs/game-design.md` Part 1). This file describes the code as built; step 1 of the portal
+> round in `docs/STATUS.md` updates it.
+
 ## Layers
 
 ```text

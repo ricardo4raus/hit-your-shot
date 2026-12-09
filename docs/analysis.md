@@ -2,6 +2,10 @@
 
 Written 2026-11-15 against Part 1 of `docs/game-design.md`. Three lenses: a game designer, a game-loop and economy specialist, and a casual player who finds the game in the store. The last section says what the idea can realistically become and what has to be true for that.
 
+> **Since 2026-12-09 the round is different** (`docs/open-decisions.md` item 19): the basket stands still, there is no aiming, a
+> 3-second shoot is followed by a catch scene with combos. The skill the analysis looked for in aiming now lives in the catch. The pacing
+> targets below still apply; the round-length and moving-target advice is replaced.
+
 Short version: the idea is sound and cheap to build, the genre is proven and crowded, and the one thing that can make this game stand out is already in the design (the extra arms). The biggest design risk is that aiming becomes meaningless after the first round. The biggest business risk is that nobody sees the game. Both are fixable, and the fixes are listed at the end.
 
 ---

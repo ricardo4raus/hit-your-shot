@@ -4,6 +4,11 @@ Art direction, interface rules, motion rules and the writing voice for the game.
 
 The one-sentence version: **a lit, saturated arcade world, thick outlines, chunky shaded shapes, satisfying feedback, deadpan jokes, and at least one deliberately odd choice on every screen.**
 
+> **The portal round (owner, 2026-12-09)** adds a swoosh through the hoop and a catch scene, and removes the aim drag and the moving
+> target (`docs/game-design.md` Part 1). The rows and loops below about the aim and the moving target describe the current build. The catch
+> scene's layout, the swoosh (an exception to "the camera never moves", with a Reduce Motion fallback), the combo feedback and the catch
+> haptics are added here as a proposal before the play field is built (`docs/STATUS.md`, step 4).
+>
 > **Art direction revised 2026-11-22 (owner).** The first look (flat fills, pastel haze, no gradients, no shadows, one saturated hue) read as amateur and boring next to the games on the charts. The owner asked to change everything in the visual review: sections 1, 3, 4, 9, 11, 12 and 14 below are rewritten for the new "polished arcade" look. The deadpan voice, the outline, the fonts and the rules about the limbs stay.
 
 ---
